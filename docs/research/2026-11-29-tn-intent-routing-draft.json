@@ -1,0 +1,2842 @@
+{
+ "schema_version": 1,
+ "reviewed_on": "2026-11-29",
+ "note": "Draft. Channel strings 'id:Category>Subcategory' use verbatim GCC ERP / CCMC labels. required: true=marked mandatory, false=marked optional, null=unverified. verify_portal fields are never handled by the agent (I1).",
+ "intents": [
+  {
+   "intent": "streetlight_out",
+   "keywords_ta_en": [
+    "streetlight",
+    "street light",
+    "light eriyala",
+    "vilakku",
+    "தெருவிளக்கு",
+    "விளக்கு எரியல",
+    "dark spot"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Electrical Dept",
+     "channels": [
+      "gcc_pgrs:Street Light>Non burning of Street lights",
+      "gcc_1913",
+      "gcc_whatsapp"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Engineering/Electrical",
+     "channels": [
+      "ccmc_grievance:Street Light Related",
+      "ccmc_whatsapp",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipal Engineer",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat Executive Officer (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat / BDO (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100",
+      "district_gdp"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "issue_detail",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "What is the problem and since when (days)?"
+    },
+    {
+     "slot": "pole_count_or_id",
+     "required_for": [],
+     "question_intent": "How many lights are out? Pole number if visible (optional)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "live_wire_fallen_pole",
+   "keywords_ta_en": [
+    "live wire",
+    "wire keezha",
+    "current wire",
+    "spark",
+    "shock",
+    "pole vizhundhuchu",
+    "transformer",
+    "மின் கம்பி",
+    "மின்கம்பம்",
+    "தீப்பொறி"
+   ],
+   "p0": true,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "TNPDCL (distribution); +GCC Electrical if streetlight pole in Chennai",
+     "channels": [
+      "tnpdcl_minnagam",
+      "emergency_112_if_injury",
+      "gcc_pgrs:Street Light>Electric shock due to street light|Damage to the Electric pole (gcc only)",
+      "gcc_pgrs:Flood>EB wire cut/Spark seen (gcc, monsoon)"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "TNPDCL (distribution); +GCC Electrical if streetlight pole in Chennai",
+     "channels": [
+      "tnpdcl_minnagam",
+      "emergency_112_if_injury",
+      "gcc_pgrs:Street Light>Electric shock due to street light|Damage to the Electric pole (gcc only)",
+      "gcc_pgrs:Flood>EB wire cut/Spark seen (gcc, monsoon)"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "TNPDCL (distribution); +GCC Electrical if streetlight pole in Chennai",
+     "channels": [
+      "tnpdcl_minnagam",
+      "emergency_112_if_injury",
+      "gcc_pgrs:Street Light>Electric shock due to street light|Damage to the Electric pole (gcc only)",
+      "gcc_pgrs:Flood>EB wire cut/Spark seen (gcc, monsoon)"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "TNPDCL (distribution); +GCC Electrical if streetlight pole in Chennai",
+     "channels": [
+      "tnpdcl_minnagam",
+      "emergency_112_if_injury",
+      "gcc_pgrs:Street Light>Electric shock due to street light|Damage to the Electric pole (gcc only)",
+      "gcc_pgrs:Flood>EB wire cut/Spark seen (gcc, monsoon)"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "TNPDCL (distribution); +GCC Electrical if streetlight pole in Chennai",
+     "channels": [
+      "tnpdcl_minnagam",
+      "emergency_112_if_injury",
+      "gcc_pgrs:Street Light>Electric shock due to street light|Damage to the Electric pole (gcc only)",
+      "gcc_pgrs:Flood>EB wire cut/Spark seen (gcc, monsoon)"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "hazard_state",
+     "required_for": [
+      "tnpdcl_minnagam"
+     ],
+     "question_intent": "Is the wire on the ground / sparking? Is anyone hurt? (hurt -> 112 first)"
+    },
+    {
+     "slot": "nearest_sc_number",
+     "required_for": [],
+     "question_intent": "Only if Minnagam asks: a nearby service connection number"
+    }
+   ]
+  },
+  {
+   "intent": "electricity_outage_voltage_meter_bill",
+   "keywords_ta_en": [
+    "current illa",
+    "power cut",
+    "EB",
+    "low voltage",
+    "meter",
+    "bill adhigam",
+    "கரண்ட் இல்ல",
+    "மின்சாரம்",
+    "மீட்டர்"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "TNPDCL",
+     "channels": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms",
+      "tnpdcl_cgrf (escalation)"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "TNPDCL",
+     "channels": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms",
+      "tnpdcl_cgrf (escalation)"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "TNPDCL",
+     "channels": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms",
+      "tnpdcl_cgrf (escalation)"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "TNPDCL",
+     "channels": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms",
+      "tnpdcl_cgrf (escalation)"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "TNPDCL",
+     "channels": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms",
+      "tnpdcl_cgrf (escalation)"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "issue_detail",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "What is the problem and since when (days)?"
+    },
+    {
+     "slot": "sc_number",
+     "required_for": [
+      "tnpdcl_minnagam",
+      "tnpdcl_ccms"
+     ],
+     "question_intent": "Service connection number from your EB bill (PII, case-only) or registered mobile"
+    },
+    {
+     "slot": "scope",
+     "required_for": [],
+     "question_intent": "Only your house or the whole street?"
+    }
+   ]
+  },
+  {
+   "intent": "garbage_not_collected",
+   "keywords_ta_en": [
+    "kuppai",
+    "garbage",
+    "bin",
+    "kuppai thotti",
+    "edukkala",
+    "overflow",
+    "குப்பை",
+    "குப்பைத் தொட்டி"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Solid Waste Management",
+     "channels": [
+      "gcc_pgrs:Garbage>Removal of Garbage|Overflowing of Garbage Bin|Absenteeism of Door to door garbage Collector",
+      "gcc_1913",
+      "gcc_whatsapp"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Health/SWM",
+     "channels": [
+      "ccmc_grievance:Garbage|Solid Waste Management",
+      "ccmc_whatsapp",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Sanitary Inspector",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "garbage_kind",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance"
+     ],
+     "question_intent": "Door-to-door pickup missed, or public bin overflowing?"
+    },
+    {
+     "slot": "days_missed",
+     "required_for": [],
+     "question_intent": "For how many days?"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "drainage_sewage_overflow",
+   "keywords_ta_en": [
+    "saakkadai",
+    "sakadai",
+    "sewage",
+    "drainage",
+    "manhole",
+    "UGD",
+    "pongudhu",
+    "சாக்கடை",
+    "கழிவுநீர்"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "CMWSSB (sewer) / GCC Storm Water Drain (rain drains)",
+     "channels": [
+      "cmwssb_gms",
+      "cmwssb_1916",
+      "cmwssb_whatsapp",
+      "gcc_pgrs:Water Stagnation>Repairs to Storm Water Drain|Obstruction of Water Flow",
+      "gcc_pgrs:Public Health>Illegal Draining of Sewage to SWD / Open Site"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Engineering (UGD)",
+     "channels": [
+      "ccmc_grievance:UGD connection and Maintenance|Drain",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipal Engineer / Sanitary Inspector",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "drain_kind",
+     "required_for": [
+      "gcc"
+     ],
+     "question_intent": "Is it sewage (toilet waste) or rainwater drain? (decides CMWSSB vs GCC)"
+    },
+    {
+     "slot": "entering_homes",
+     "required_for": [],
+     "question_intent": "Is it entering homes?"
+    },
+    {
+     "slot": "issue_detail",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "What is the problem and since when (days)?"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "drinking_water_supply",
+   "keywords_ta_en": [
+    "kudineer",
+    "thanni varala",
+    "water illa",
+    "pressure kammi",
+    "kalangal",
+    "smell",
+    "pipe leak",
+    "குடிநீர்",
+    "தண்ணி"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "CMWSSB",
+     "channels": [
+      "cmwssb_gms",
+      "cmwssb_1916",
+      "cmwssb_whatsapp"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Water / TWAD via PUNAL",
+     "channels": [
+      "ccmc_grievance:Drinking water supply|Drinking water contamination|Water Supply Leakage Repairs",
+      "twad_punal"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality / TWAD via PUNAL",
+     "channels": [
+      "twad_punal"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat / TWAD via PUNAL",
+     "channels": [
+      "twad_punal"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat / TWAD CWSS via PUNAL",
+     "channels": [
+      "twad_punal"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "water_problem",
+     "required_for": [
+      "cmwssb_gms",
+      "twad_punal",
+      "ccmc_grievance"
+     ],
+     "question_intent": "No water, low pressure, or dirty/smelly water?"
+    },
+    {
+     "slot": "since_days",
+     "required_for": [
+      "cmwssb_gms"
+     ],
+     "question_intent": "Since how many days?"
+    },
+    {
+     "slot": "consumer_no",
+     "required_for": [],
+     "question_intent": "CMWSSB consumer/CMC number only for consumer complaints (PII)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "road_damage_pothole",
+   "keywords_ta_en": [
+    "pothole",
+    "kuzhi",
+    "road damage",
+    "road odanjiruku",
+    "patch",
+    "குழி",
+    "சாலை"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Roads (interior/bus route) | TN Highways (SH) | NHAI (NH)",
+     "channels": [
+      "gcc_pgrs:Road and Footpath>Pot hole fill up / Repairs to the damaged surface",
+      "namma_saalai (SH only)",
+      "nhai_1033 (NH)"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Engineering | SH | NH",
+     "channels": [
+      "ccmc_grievance:Maintenance/Repairs Of Roads",
+      "namma_saalai",
+      "nhai_1033"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipal Engineer | SH | NH",
+     "channels": [
+      "cm_helpline_1100",
+      "namma_saalai",
+      "nhai_1033"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat | SH | NH",
+     "channels": [
+      "cm_helpline_1100",
+      "namma_saalai",
+      "nhai_1033"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Panchayat/BDO | SH | NH",
+     "channels": [
+      "cm_helpline_1100",
+      "namma_saalai",
+      "nhai_1033"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "road_class",
+     "required_for": [
+      "namma_saalai",
+      "nhai_1033"
+     ],
+     "question_intent": "Which road - main highway or street? (GIS road class decides owner)"
+    },
+    {
+     "slot": "hazard",
+     "required_for": [],
+     "question_intent": "How big / is it causing accidents?"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "stray_animals",
+   "keywords_ta_en": [
+    "naai",
+    "naaya",
+    "stray dog",
+    "maadu",
+    "cattle",
+    "panni",
+    "kadichiduchu",
+    "நாய்",
+    "மாடு"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Public Health / Veterinary",
+     "channels": [
+      "gcc_pgrs:Public Health>Street Dogs|Stray Cattle|Stray Pigs|Death of Stray Animals"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Health",
+     "channels": [
+      "ccmc_grievance:Stray Dog Nuisance|Animal nuisance"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "animal",
+     "required_for": [
+      "gcc_pgrs"
+     ],
+     "question_intent": "Dogs, cattle or pigs?"
+    },
+    {
+     "slot": "bite_incident",
+     "required_for": [],
+     "question_intent": "Has anyone been bitten? (yes -> health urgency)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "mosquito_public_health",
+   "keywords_ta_en": [
+    "kosu",
+    "mosquito",
+    "dengue",
+    "fever",
+    "malaria",
+    "கொசு",
+    "டெங்கு"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Public Health",
+     "channels": [
+      "gcc_pgrs:Public Health>Mosquito Menace|Public Health / Dengue / Malaria / Gastro Enteritis"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Health",
+     "channels": [
+      "ccmc_grievance:Mosquito minace|Health Department - Others"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Sanitary Inspector",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Health Dept / PHC (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "kind",
+     "required_for": [
+      "gcc_pgrs"
+     ],
+     "question_intent": "Mosquito nuisance, or fever/dengue cases?"
+    },
+    {
+     "slot": "stagnant_water_nearby",
+     "required_for": [],
+     "question_intent": "Is there stagnant water nearby?"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "ration_shop_pds",
+   "keywords_ta_en": [
+    "ration",
+    "arisi",
+    "rice",
+    "sugar",
+    "fingerprint",
+    "kadai moodi",
+    "tnpds",
+    "ரேஷன்",
+    "நியாய விலைக் கடை"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "Civil Supplies & Consumer Protection (TNPDS) / District Supply Officer",
+     "channels": [
+      "tnpds",
+      "tnpds_1967",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Civil Supplies & Consumer Protection (TNPDS) / District Supply Officer",
+     "channels": [
+      "tnpds",
+      "tnpds_1967",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Civil Supplies & Consumer Protection (TNPDS) / District Supply Officer",
+     "channels": [
+      "tnpds",
+      "tnpds_1967",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Civil Supplies & Consumer Protection (TNPDS) / District Supply Officer",
+     "channels": [
+      "tnpds",
+      "tnpds_1967",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Civil Supplies & Consumer Protection (TNPDS) / District Supply Officer",
+     "channels": [
+      "tnpds",
+      "tnpds_1967",
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "shop_identity",
+     "required_for": [
+      "tnpds"
+     ],
+     "question_intent": "Which ration shop? Shop number or village/area name"
+    },
+    {
+     "slot": "pds_issue",
+     "required_for": [
+      "tnpds"
+     ],
+     "question_intent": "Items not given, short weight, shop closed, or fingerprint problem?"
+    },
+    {
+     "slot": "card_number",
+     "required_for": [],
+     "question_intent": "Ration card number ONLY if the issue is about your card (PII)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "encroachment",
+   "keywords_ta_en": [
+    "encroachment",
+    "aakramippu",
+    "footpath kadai",
+    "occupy",
+    "ஆக்கிரமிப்பு"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC (public property/footpath) | NHAI (NH)",
+     "channels": [
+      "gcc_pgrs:General>Encroachment on the Public Property",
+      "gcc_pgrs:Road and Footpath>Removal of Shops in the Footpath",
+      "nhai_1033"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Town Planning",
+     "channels": [
+      "ccmc_grievance:Encroachment"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Revenue (Tahsildar) / BDO (UNCONFIRMED)",
+     "channels": [
+      "district_gdp",
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "encroached_on",
+     "required_for": [],
+     "question_intent": "Footpath, road, or water body/government land? (decides owner)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "fallen_dangerous_tree",
+   "keywords_ta_en": [
+    "maram vizhundhuchu",
+    "tree fallen",
+    "branch",
+    "maram",
+    "மரம்"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Parks",
+     "channels": [
+      "gcc_pgrs:Park and Playground>Removal of Fallen Trees|Tree Pruning|Obstruction of Trees",
+      "tnpdcl_minnagam (if on wires)"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Parks/Engineering",
+     "channels": [
+      "ccmc_grievance:Park Maintenance|Engineering Works - Others",
+      "tnpdcl_minnagam (if on wires)"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality",
+     "channels": [
+      "cm_helpline_1100",
+      "emergency_1077 (storm)"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat",
+     "channels": [
+      "cm_helpline_1100",
+      "emergency_1077 (storm)"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat",
+     "channels": [
+      "cm_helpline_1100",
+      "emergency_1077 (storm)"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "blocking",
+     "required_for": [],
+     "question_intent": "Is it blocking the road? Is it on electric wires? (wires -> P0 live_wire)"
+    }
+   ],
+   "p0_if": "tree on wires or blocking a road"
+  },
+  {
+   "intent": "illegal_construction",
+   "keywords_ta_en": [
+    "illegal construction",
+    "permission illama",
+    "building violation",
+    "அனுமதியற்ற கட்டடம்"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Building / CMDA (UNCONFIRMED)",
+     "channels": [
+      "gcc_pgrs:Building Plan Permission>Unauthorized / Illegal Construction|Violation of DCR/Building By laws"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation Town Planning",
+     "channels": [
+      "ccmc_grievance:Unauthorised Construction"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Town Planning Officer",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat / DTCP (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat / DTCP (UNCONFIRMED)",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "site_identity",
+     "required_for": [],
+     "question_intent": "Which building - door number or landmark? (do not name private persons)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "bus_service",
+   "keywords_ta_en": [
+    "bus",
+    "MTC",
+    "TNSTC",
+    "bus nikkala",
+    "stop skip",
+    "conductor",
+    "driver",
+    "பேருந்து"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "MTC",
+     "channels": [
+      "mtc_149",
+      "mtc_whatsapp (press-sourced)"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "TNSTC (regional)",
+     "channels": [
+      "tnstc_email",
+      "mtc_149 (state transport toll-free)"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "TNSTC (regional)",
+     "channels": [
+      "tnstc_email",
+      "mtc_149 (state transport toll-free)"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "TNSTC (regional)",
+     "channels": [
+      "tnstc_email",
+      "mtc_149 (state transport toll-free)"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "TNSTC (regional)",
+     "channels": [
+      "tnstc_email",
+      "mtc_149 (state transport toll-free)"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "operator",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "City MTC bus or TNSTC town/mofussil bus?"
+    },
+    {
+     "slot": "bus_or_route_no",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Bus number or route number?"
+    },
+    {
+     "slot": "when_where",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "When and at which stop?"
+    }
+   ]
+  },
+  {
+   "intent": "pollution_burning",
+   "keywords_ta_en": [
+    "pugai",
+    "smoke",
+    "kuppai erikkiranga",
+    "burning",
+    "factory",
+    "noise",
+    "satham",
+    "pollution",
+    "புகை",
+    "மாசு"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "TNPCB / GCC SWM",
+     "channels": [
+      "tnpcb_olgprs",
+      "tnpcb_email",
+      "gcc_pgrs:Garbage>Burning of Garbage",
+      "gcc_pgrs:Air Quality>Air Quality"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "TNPCB / local body",
+     "channels": [
+      "tnpcb_olgprs",
+      "tnpcb_email",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "TNPCB / local body",
+     "channels": [
+      "tnpcb_olgprs",
+      "tnpcb_email",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "TNPCB / local body",
+     "channels": [
+      "tnpcb_olgprs",
+      "tnpcb_email",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "TNPCB / local body",
+     "channels": [
+      "tnpcb_olgprs",
+      "tnpcb_email",
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "pollution_type",
+     "required_for": [
+      "tnpcb_olgprs"
+     ],
+     "question_intent": "Smoke, garbage burning, factory effluent, or noise? (maps to TNPCB type)"
+    },
+    {
+     "slot": "source",
+     "required_for": [],
+     "question_intent": "What is the source?"
+    },
+    {
+     "slot": "taluk_village",
+     "required_for": [
+      "tnpcb_olgprs"
+     ],
+     "question_intent": "Taluk/village (derive from GIS; ask only if unresolved)"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "public_toilet",
+   "keywords_ta_en": [
+    "toilet",
+    "kazhivarai",
+    "public toilet",
+    "moodi irukku",
+    "கழிவறை"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Public Health",
+     "channels": [
+      "gcc_pgrs:Public Toilet>Toilets not in use/ closed|Cleanliness/ water supply in toilets|Broken sinks, toilets or urinals and doors"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation",
+     "channels": [
+      "ccmc_grievance:Toilet Maintenance|Toilet - Sanitation|Pay and Use Toilet"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "Town Panchayat",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "Village Panchayat",
+     "channels": [
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "toilet_issue",
+     "required_for": [
+      "gcc_pgrs"
+     ],
+     "question_intent": "Closed, dirty, no water, or no light?"
+    },
+    {
+     "slot": "contact_consent",
+     "required_for": [
+      "gcc_pgrs",
+      "ccmc_grievance",
+      "tnpcb_olgprs",
+      "cm_helpline_1100",
+      "cmwssb_gms",
+      "twad_punal",
+      "tnpds"
+     ],
+     "question_intent": "Is it OK to share your mobile with the department? The portal will send the OTP to you (agent never reads or stores it)"
+    }
+   ]
+  },
+  {
+   "intent": "water_logging_flood",
+   "keywords_ta_en": [
+    "thanni nikkudhu",
+    "water logging",
+    "flood",
+    "mazhai thanni",
+    "veettukulla thanni",
+    "வெள்ளம்",
+    "மழைநீர் தேக்கம்"
+   ],
+   "p0": false,
+   "routes": [
+    {
+     "area_type": "gcc",
+     "department": "GCC Storm Water Drain / Flood control",
+     "channels": [
+      "gcc_pgrs:Water Stagnation>Stagnation of Water",
+      "gcc_pgrs:Flood>Water entering Home/Shop|Trap at home/ any place|EB wire cut/Spark seen",
+      "emergency_1070"
+     ]
+    },
+    {
+     "area_type": "corporation",
+     "department": "Corporation",
+     "channels": [
+      "ccmc_grievance:Flood Management",
+      "emergency_1077"
+     ]
+    },
+    {
+     "area_type": "municipality",
+     "department": "Municipality / District EOC",
+     "channels": [
+      "emergency_1077",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "town_panchayat",
+     "department": "District EOC",
+     "channels": [
+      "emergency_1077",
+      "cm_helpline_1100"
+     ]
+    },
+    {
+     "area_type": "village_panchayat",
+     "department": "District EOC",
+     "channels": [
+      "emergency_1077",
+      "cm_helpline_1100"
+     ]
+    }
+   ],
+   "ask": [
+    {
+     "slot": "location",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Where exactly? Landmark / street / area (GIS resolves ward/zone; ask landmark disambiguation only if multi-ward)"
+    },
+    {
+     "slot": "inside_home_or_trapped",
+     "required_for": [
+      "*"
+     ],
+     "question_intent": "Is water entering the house? Is anyone trapped? Wire in water? (any yes -> P0)"
+    }
+   ],
+   "p0_if": "water entering home, person trapped, or wire in water"
+  }
+ ],
+ "channel_contracts": [
+  {
+   "channel_id": "gcc_pgrs",
+   "verified": "repo 2026-11-28 field ids; category labels from ERP list 2026-11-29; live PGRS dropdown NOT confirmed",
+   "fields": [
+    {
+     "name": "share_mobile",
+     "required": null,
+     "kind": "choice",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "mobile",
+     "required": null,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "mobile_otp",
+     "required": null,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "share_email",
+     "required": null,
+     "kind": "choice",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "email",
+     "required": null,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "name",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "gender",
+     "required": true,
+     "kind": "choice",
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ],
+     "pii": true,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "location_search",
+     "required": null,
+     "kind": "text(min5)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "street",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "landmark",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "latitude",
+     "required": null,
+     "kind": "geo",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "longitude",
+     "required": null,
+     "kind": "geo",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "category",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": [
+      "Street Light",
+      "Park and Playground",
+      "Public Toilet",
+      "Building Plan Permission",
+      "Tax and Licence",
+      "Voter ID",
+      "Garbage",
+      "General",
+      "Public Health",
+      "Road and Footpath",
+      "Water Stagnation",
+      "Air Quality",
+      "Storm Water Drains",
+      "Flood",
+      "MEGA STREETS - PLANNING PHASE",
+      "MEGA STREETS - OPERATION PHASE",
+      "MEGA STREETS - CONSTRUCTION PHASE"
+     ],
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "subcategory",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "description",
+     "required": null,
+     "kind": "text(max400)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    },
+    {
+     "name": "photo",
+     "required": null,
+     "kind": "file(image/*,<1MB)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://gccservices.in/pgr/registercomplaints"
+    }
+   ]
+  },
+  {
+   "channel_id": "gcc_erp_legacy",
+   "verified": "2026-11-29 visible markers",
+   "fields": [
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "otp",
+     "required": null,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "name",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "gender",
+     "required": null,
+     "kind": "choice",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "street_address",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "pin_code",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "email",
+     "required": null,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "area",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": "~290 locality names (see md §2.2)",
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "locality",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "street",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "specific_location",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "complaint_types",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": [
+      "Street Light",
+      "Park and Playground",
+      "Public Toilet",
+      "Building Plan Permission",
+      "Tax and Licence",
+      "Voter ID",
+      "Garbage",
+      "General",
+      "Public Health",
+      "Road and Footpath",
+      "Water Stagnation",
+      "Air Quality",
+      "Storm Water Drains",
+      "Flood",
+      "MEGA STREETS - PLANNING PHASE",
+      "MEGA STREETS - OPERATION PHASE",
+      "MEGA STREETS - CONSTRUCTION PHASE"
+     ],
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "title",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "assessment_number",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "description",
+     "required": true,
+     "kind": "text(max400)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "social_link",
+     "required": null,
+     "kind": "url",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "file",
+     "required": null,
+     "kind": "file(photo/video)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    },
+    {
+     "name": "anonymous",
+     "required": true,
+     "kind": "choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://erp.chennaicorporation.gov.in/pgr/citizen/BeforeReg.do"
+    }
+   ]
+  },
+  {
+   "channel_id": "ccmc_grievance",
+   "verified": "2026-11-29",
+   "fields": [
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "name",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "email",
+     "required": false,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "otp",
+     "required": null,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "communication_address",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "locality",
+     "required": true,
+     "kind": "dynamic_choice+text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "ward",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "zone",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "door_no",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "address",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "assessment_no",
+     "required": false,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "complaint_category",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": [
+      "Pension",
+      "Family Pension",
+      "DCRG Commutation Santioned Details",
+      "Court Case - Zone Wise",
+      "Court Cases - Head Quarter",
+      "Appointment and Postings",
+      "Education (Establishments) - Higher Secondary",
+      "Education (Establishments) Elementary",
+      "Education (Establishments) Middle",
+      "Election Regards",
+      "VoterID Card",
+      "Online Payment/Receipt",
+      "Web site issues",
+      "Street Light Related",
+      "Drinking water contamination",
+      "Drinking water supply",
+      "Water Charge",
+      "Water Connection",
+      "Water Supply Leakage Repairs",
+      "Borewell and Well Water Supply",
+      "Building Application",
+      "Building plan Renewal",
+      "Building Planning Permission",
+      "Building Plans Verification",
+      "Bus Shelter",
+      "Delimitation",
+      "Encroachment",
+      "Hoarding Removal",
+      "Petty Shop",
+      "Reserve Site",
+      "Survey",
+      "Town Planning - Others",
+      "Unauthorised Construction",
+      "Basic Amenities",
+      "Petitions",
+      "Buliding Debris",
+      "Burial Ground and Electrical Crematorium Maintenance",
+      "Bus Stand Maintenance",
+      "Culvert",
+      "Desiliting of Drain/Canal",
+      "Engineering Works - Others",
+      "Flood Management",
+      "Foot Path",
+      "Lake - Works",
+      "Maintenance/Repairs Of Roads",
+      "Park Maintenance",
+      "Speed Breaker",
+      "Storm Water Drain Construction",
+      "Toilet Maintenance",
+      "UGD connection and Maintenance",
+      "Appointments and Postings – Compassionate Appointments",
+      "Complaints on Official/Staff",
+      "Staff - Others",
+      "Staff - Promotion request",
+      "Staff - Senoirity",
+      "Staff - Transfer request",
+      "Birth and Death",
+      "Compost Yard Related Issues",
+      "D and O Trade Details",
+      "Dr.Muthulakshmi Reddy Maternity Benefit Scheme",
+      "Drain",
+      "Garbage",
+      "Health Department - Others",
+      "Lake - Sanitation",
+      "Mosquito minace",
+      "Park - Sanitation",
+      "Solid Waste Management",
+      "Toilet - Sanitation",
+      "Name Correction",
+      "Name Transfer",
+      "New Assessments",
+      "Parking Charges",
+      "Pay and Use Toilet",
+      "Professional Tax",
+      "Property Tax",
+      "Revenue - Others",
+      "Vacant Land Tax",
+      "Water Tax",
+      "Smart City Related",
+      "Animal nuisance",
+      "Stray Dog Nuisance"
+     ],
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "description_ta",
+     "required": false,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "description_en",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "attachments_1_to_4",
+     "required": false,
+     "kind": "file(pdf/png/jpeg/jpg,<2MB each)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "captcha",
+     "required": true,
+     "kind": "verify_citizen",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    }
+   ]
+  },
+  {
+   "channel_id": "ccmc_whatsapp",
+   "verified": "2026-11-29 (free text: grievance details, area details, name, email; optional photo) wa:8190000200 / commr.coimbatore@tn.gov.in",
+   "fields": [
+    {
+     "name": "grievance_details",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "area_details",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "name",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "email",
+     "required": false,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    },
+    {
+     "name": "photo",
+     "required": false,
+     "kind": "file",
+     "options": null,
+     "pii": false,
+     "source_url": "https://grievance.smartccmc.com/Public/Newgrievance.aspx"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnpcb_olgprs",
+   "verified": "2026-11-29",
+   "fields": [
+    {
+     "name": "latitude",
+     "required": false,
+     "kind": "geo",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "longitude",
+     "required": false,
+     "kind": "geo",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "name",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "email",
+     "required": false,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "address",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "zip_code",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "otp",
+     "required": true,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "complaint_type",
+     "required": true,
+     "kind": "choice",
+     "options": [
+      "WATER POLLUTION",
+      "AIR POLLUTION",
+      "BIOMEDICAL WASTE",
+      "HAZARDOUS WASTE",
+      "MUNICIPAL SOLID WASTE",
+      "OTHER WASTE",
+      "AIR & WATER POLLUTION",
+      "NOISE POLLUTION",
+      "OTHERS"
+     ],
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "district",
+     "required": true,
+     "kind": "choice",
+     "options": [
+      "ARIYALUR",
+      "CHENNAI",
+      "COIMBATORE",
+      "CUDDALORE",
+      "DHARMAPURI",
+      "DINDIGUL",
+      "ERODE",
+      "KANCHEEPURAM",
+      "KANYAKUMARI",
+      "KARUR",
+      "KRISHNAGIRI",
+      "MADURAI",
+      "NAGAPATTINAM",
+      "NAMAKKAL",
+      "PERAMBALUR",
+      "PUDUKKOTTAI",
+      "RAMANATHAPURAM",
+      "SALEM",
+      "SIVAGANGAI",
+      "THANJAVUR",
+      "THE NILGIRIS",
+      "THENI",
+      "TIRUCHIRAPPALLI",
+      "THIRUVARUR",
+      "THOOTHUKKUDI",
+      "TIRUNELVELI",
+      "TIRUPPUR",
+      "TIRUVALLUR",
+      "TIRUVANNAMALAI",
+      "VELLORE",
+      "VILLUPURAM",
+      "VIRUDHUNAGAR",
+      "CHENGALPATTU",
+      "TENKASI",
+      "KALLAKURICHI",
+      "THIRUPATHUR",
+      "RANIPET",
+      "MAYILADUTHURAI"
+     ],
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "taluk",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "village",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "complaint_text",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "file1",
+     "required": false,
+     "kind": "file(pdf/doc; no dot/space in name)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    },
+    {
+     "name": "file2",
+     "required": false,
+     "kind": "file(pdf/doc)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://tnpcb.gov.in/olgprs/"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnpcb_email",
+   "verified": "2026-11-29 complaint@tnpcb.gov.in; toll-free 1800-425-6750; no template published",
+   "fields": [
+    {
+     "name": "free_text",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.tnpcb.gov.in/helpdesk.php"
+    }
+   ]
+  },
+  {
+   "channel_id": "cm_helpline_1100",
+   "verified": "2026-11-29 FAQ only; post-login fields UNCONFIRMED",
+   "fields": [
+    {
+     "name": "mobile_or_email_login",
+     "required": true,
+     "kind": "tel/email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cmhelpline.tnega.org/portal/en/kb/articles/tamil-nadu-cm-helpline-faqs"
+    },
+    {
+     "name": "otp",
+     "required": true,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cmhelpline.tnega.org/portal/en/kb/articles/tamil-nadu-cm-helpline-faqs"
+    },
+    {
+     "name": "department",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": [
+      "Other Petitions (fallback)"
+     ],
+     "pii": false,
+     "source_url": "https://cmhelpline.tnega.org/portal/en/kb/articles/tamil-nadu-cm-helpline-faqs"
+    },
+    {
+     "name": "description",
+     "required": null,
+     "kind": "text(ta/en)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cmhelpline.tnega.org/portal/en/kb/articles/tamil-nadu-cm-helpline-faqs"
+    },
+    {
+     "name": "attachments",
+     "required": false,
+     "kind": "file(docs/photos/videos, <=20MB total)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cmhelpline.tnega.org/portal/en/kb/articles/tamil-nadu-cm-helpline-faqs"
+    }
+   ]
+  },
+  {
+   "channel_id": "cmwssb_gms",
+   "verified": "repo 2026-11-26 Angular extraction; NOT revalidated (app shell 2026-11-29)",
+   "fields": [
+    {
+     "name": "complaintType",
+     "required": null,
+     "kind": "choice",
+     "options": [
+      "Public Complaint",
+      "Consumer Complaint"
+     ],
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complMobNo",
+     "required": null,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "captcha",
+     "required": null,
+     "kind": "verify_citizen",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "otp",
+     "required": null,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complName",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complDoorNo",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complAreaName",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "depoStationCode",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "localityDtlsCode",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "streetDtlsCode",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "ccId",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "cscId",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "probDurationDays",
+     "required": null,
+     "kind": "number",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complRemarks",
+     "required": null,
+     "kind": "text(max200)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "complFile",
+     "required": null,
+     "kind": "file(<5MB)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms-cmwssb.tn.gov.in/"
+    },
+    {
+     "name": "cmc_consumer_no",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cmwssb.tn.gov.in/node/106"
+    }
+   ]
+  },
+  {
+   "channel_id": "twad_punal",
+   "verified": "2026-11-29 landing page; form fields from repo 2026-11-26 NOT revalidated",
+   "fields": [
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "otp",
+     "required": true,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "district",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "local_body_type",
+     "required": null,
+     "kind": "choice",
+     "options": [
+      "Corporation",
+      "Municipality",
+      "Town Panchayat",
+      "Village Panchayat",
+      "TWAD CWSS"
+     ],
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "block_or_ward",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "street_or_habitation",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "category",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "description",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    },
+    {
+     "name": "photo",
+     "required": null,
+     "kind": "file",
+     "options": null,
+     "pii": false,
+     "source_url": "https://punal.tn.gov.in"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnpdcl_minnagam",
+   "verified": "2026-11-29 policy note (37 types) + press (WhatsApp bot)",
+   "fields": [
+    {
+     "name": "mobile_or_sc_number",
+     "required": true,
+     "kind": "tel/text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://www.dtnext.in/news/tamilnadu/tneb-launches-24x7-whatsapp-chatbot-for-power-plaints"
+    },
+    {
+     "name": "district",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.dtnext.in/news/tamilnadu/tneb-launches-24x7-whatsapp-chatbot-for-power-plaints"
+    },
+    {
+     "name": "locality",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.dtnext.in/news/tamilnadu/tneb-launches-24x7-whatsapp-chatbot-for-power-plaints"
+    },
+    {
+     "name": "problem_type",
+     "required": true,
+     "kind": "choice",
+     "options": "37 types, list not public",
+     "pii": false,
+     "source_url": "https://cms.tn.gov.in/cms_migrated/document/docfiles/energy_e_pn_2024_25.pdf"
+    },
+    {
+     "name": "photo",
+     "required": false,
+     "kind": "file",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.dtnext.in/news/tamilnadu/tneb-launches-24x7-whatsapp-chatbot-for-power-plaints"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnpdcl_ccms",
+   "verified": "repo gate only",
+   "fields": [
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms.tn.gov.in/cms_migrated/document/docfiles/energy_e_pn_2024_25.pdf"
+    },
+    {
+     "name": "captcha",
+     "required": true,
+     "kind": "verify_citizen",
+     "options": null,
+     "pii": false,
+     "source_url": "https://cms.tn.gov.in/cms_migrated/document/docfiles/energy_e_pn_2024_25.pdf"
+    },
+    {
+     "name": "otp",
+     "required": true,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://cms.tn.gov.in/cms_migrated/document/docfiles/energy_e_pn_2024_25.pdf"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnpds",
+   "verified": "repo 2026-11-26; site bot-protected 2026-11-29 (not bypassed)",
+   "fields": [
+    {
+     "name": "name",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    },
+    {
+     "name": "mobileNumber",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    },
+    {
+     "name": "otp",
+     "required": true,
+     "kind": "verify_portal",
+     "options": null,
+     "pii": true,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    },
+    {
+     "name": "email",
+     "required": null,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    },
+    {
+     "name": "classification",
+     "required": null,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    },
+    {
+     "name": "problemDescription",
+     "required": null,
+     "kind": "text(max1000)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.tnpds.gov.in/pages/complaint.xhtml"
+    }
+   ]
+  },
+  {
+   "channel_id": "namma_saalai",
+   "verified": "2026-11-29 App Store listing",
+   "fields": [
+    {
+     "name": "photo",
+     "required": true,
+     "kind": "file(camera)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://apps.apple.com/in/app/namma-saalai/id6449730083"
+    },
+    {
+     "name": "precise_location",
+     "required": true,
+     "kind": "geo(must be on State Highway)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://apps.apple.com/in/app/namma-saalai/id6449730083"
+    },
+    {
+     "name": "name",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": true,
+     "source_url": "https://apps.apple.com/in/app/namma-saalai/id6449730083"
+    },
+    {
+     "name": "phone",
+     "required": null,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://apps.apple.com/in/app/namma-saalai/id6449730083"
+    },
+    {
+     "name": "email",
+     "required": null,
+     "kind": "email",
+     "options": null,
+     "pii": true,
+     "source_url": "https://apps.apple.com/in/app/namma-saalai/id6449730083"
+    }
+   ]
+  },
+  {
+   "channel_id": "nhai_1033",
+   "verified": "2026-11-29 PIB release",
+   "fields": [
+    {
+     "name": "category",
+     "required": true,
+     "kind": "choice",
+     "options": [
+      "highway or toll plaza operation",
+      "potholes and maintenance",
+      "unauthorized occupation",
+      "safety hazards"
+     ],
+     "pii": false,
+     "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1945405"
+    },
+    {
+     "name": "geo_tagged_photo_or_video",
+     "required": null,
+     "kind": "file",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1945405"
+    }
+   ]
+  },
+  {
+   "channel_id": "cpgrams",
+   "verified": "2026-11-29 FAQ (exclusions, routing to state); form fields UNCONFIRMED",
+   "fields": [
+    {
+     "name": "registration_login",
+     "required": true,
+     "kind": "account",
+     "options": null,
+     "pii": true,
+     "source_url": "https://pgportal.gov.in/Home/Faq"
+    },
+    {
+     "name": "ministry_or_state_department",
+     "required": true,
+     "kind": "dynamic_choice",
+     "options": null,
+     "pii": false,
+     "source_url": "https://pgportal.gov.in/Home/Faq"
+    },
+    {
+     "name": "description",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://pgportal.gov.in/Home/Faq"
+    },
+    {
+     "name": "attachment",
+     "required": false,
+     "kind": "file(pdf)",
+     "options": null,
+     "pii": false,
+     "source_url": "https://pgportal.gov.in/Home/Faq"
+    }
+   ]
+  },
+  {
+   "channel_id": "district_gdp",
+   "verified": "2026-11-29 district guidance only (gdp.tn.gov.in unreachable)",
+   "fields": [
+    {
+     "name": "mobile",
+     "required": true,
+     "kind": "tel",
+     "options": null,
+     "pii": true,
+     "source_url": "https://kallakurichi.nic.in/service/public-grievance-processing-service/"
+    },
+    {
+     "name": "petition_text",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://kallakurichi.nic.in/service/public-grievance-processing-service/"
+    }
+   ]
+  },
+  {
+   "channel_id": "mtc_149",
+   "verified": "press only",
+   "fields": [
+    {
+     "name": "bus_or_route_no",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.dtnext.in/news/chennai/mtc-launches-whatsapp-chatbot-service-for-quality-of-service-for-passengers-822180"
+    },
+    {
+     "name": "time_and_stop",
+     "required": null,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.dtnext.in/news/chennai/mtc-launches-whatsapp-chatbot-service-for-quality-of-service-for-passengers-822180"
+    }
+   ]
+  },
+  {
+   "channel_id": "tnstc_email",
+   "verified": "2026-11-29 commercial@tnstc.org (labelled suggestions)",
+   "fields": [
+    {
+     "name": "free_text",
+     "required": true,
+     "kind": "text",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.tnstc.in/inner_pages_2024/suggestions.html"
+    }
+   ]
+  },
+  {
+   "channel_id": "emergency_1070_1077",
+   "verified": "TNSDMA 2023 directory (search snippet)",
+   "fields": [
+    {
+     "name": "voice_call",
+     "required": true,
+     "kind": "phone",
+     "options": null,
+     "pii": false,
+     "source_url": "https://www.tnsdma.tn.gov.in/app/webroot/img/2022/DisasterTelephoneBook_2023.pdf"
+    }
+   ]
+  }
+ ]
+}

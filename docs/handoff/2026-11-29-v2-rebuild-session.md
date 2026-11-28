@@ -39,7 +39,7 @@ This file holds everything needed to continue in a new session without the old c
   - `make_agent_bundle.py` (builds the zip)
   - `bundle/` (AGENTS, PRODUCT, DESIGN, PROMPT, PROMPT_ITERATION_4, README_FIRST)
 - `frontend/mockups/nammakural-revamp.html`: the 25-screen design preview
-- `handoff/nammakural-v2-agent-context.zip`: 27 files, 151 KB (tracked; regenerate with `make_agent_bundle.py`)
+- `handoff/nammakural-v3-agent-context.zip`: 38 files, about 198 KB (renamed from the v2 zip on 29 Nov for iteration 5; tracked; regenerate with `make_agent_bundle.py`)
 - `docs/handoff/` (this file)
 
 **Iteration import workflow (agreed earlier):** check out `ovd/v2-base`, unzip each new agent build over it, and commit, so diffs show exactly what changed. Builds 2 and 3 have **not** been imported yet. The zips are in `C:\Users\Abishek\Downloads\open-voice-drafter (2).zip` and `(3).zip`.

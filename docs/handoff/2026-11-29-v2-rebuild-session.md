@@ -3,6 +3,8 @@
 This file holds everything needed to continue in a new session without the old conversation. The short versions live in `CONTEXT.md ## Now`, `TODO.md` and `LOG.md`; this is the detail.
 
 ## 1. Resume here
+> **Update (29 Nov, later session):** build 4 has been reviewed (`docs/audit/open-voice-drafter-build4-review.md`, defects E1–E10), and `PROMPT_ITERATION_5.md` is in the rebuilt bundle. Next, review build 5 against E1–E10 using section 6. The Round 2 deck is drafted as a Slides artifact (link in `CONTEXT.md`).
+
 1. Read `CONTEXT.md ## Now`, then this file's sections 3 (state), 7 (open work) and 6 (how reviews are done).
 2. **Waiting on:** the coding agent's **build 4** zip. It was given the rebuilt bundle `handoff/nammakural-v2-agent-context.zip` and `PROMPT_ITERATION_4.md`. When the owner hands over `open-voice-drafter (4).zip`, review it with the procedure in section 6, against the D1–D9 list in `docs/audit/open-voice-drafter-build3-review.md`.
 3. **Also pending:** validation passes and tweaks on the operator studio design (section 5) before it is approved and converted to code.

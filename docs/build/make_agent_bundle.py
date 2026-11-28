@@ -22,6 +22,7 @@ COPIES = {
     "README_FIRST.md": BUNDLE / "README_FIRST.md",
     "PROMPT.md": BUNDLE / "PROMPT.md",
     "PROMPT_ITERATION_4.md": BUNDLE / "PROMPT_ITERATION_4.md",
+    "PROMPT_ITERATION_5.md": BUNDLE / "PROMPT_ITERATION_5.md",
     "AGENTS.md": BUNDLE / "AGENTS.md",
     "PRODUCT.md": BUNDLE / "PRODUCT.md",
     "design/DESIGN.md": BUNDLE / "DESIGN.md",
@@ -38,6 +39,7 @@ COPIES = {
     "reference/audits/open-voice-drafter-eval.md": NK / "docs/audit/open-voice-drafter-eval.md",
     "reference/audits/open-voice-drafter-build2-review.md": NK / "docs/audit/open-voice-drafter-build2-review.md",
     "reference/audits/open-voice-drafter-build3-review.md": NK / "docs/audit/open-voice-drafter-build3-review.md",
+    "reference/audits/open-voice-drafter-build4-review.md": NK / "docs/audit/open-voice-drafter-build4-review.md",
     "data/civic/tn_public_catalog.json": NK / "data/civic/tn_public_catalog.json",
     "data/civic/tn_esevai_service_index.json": NK / "data/civic/tn_esevai_service_index.json",
 }

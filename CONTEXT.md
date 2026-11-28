@@ -4,8 +4,9 @@ Updated: `2026-11-29` · Branch: `voice/grievance-e2e-flow-v1` (v2 work: `ovd/v2
 
 ## Now
 - **Resume from [the v2 session handoff](docs/handoff/2026-11-29-v2-rebuild-session.md).** It has the full state, every audit, the review procedure and open work.
-- **v2 rebuild in progress** on [Open-Voice-Drafter](docs/audit/open-voice-drafter-eval.md). Branch `ovd/v2-base` (pushed, not merged) holds build 1, pinned dependencies and the first context bundle. Builds 2 and 3 were reviewed ([build 2](docs/audit/open-voice-drafter-build2-review.md), [build 3](docs/audit/open-voice-drafter-build3-review.md)), but their zips (in Downloads) are not imported yet.
-- **Waiting on build 4.** The agent has `handoff/nammakural-v2-agent-context.zip` and `PROMPT_ITERATION_4.md` (fix D1–D9). Review it with handoff section 6.
+- **v2 rebuild in progress** on [Open-Voice-Drafter](docs/audit/open-voice-drafter-eval.md). Branch `ovd/v2-base` (pushed, not merged) holds build 1, pinned dependencies and the first context bundle. Builds 2–4 were reviewed ([build 3](docs/audit/open-voice-drafter-build3-review.md), [build 4](docs/audit/open-voice-drafter-build4-review.md)), but their zips (in Downloads) are not imported yet.
+- **Build 4 reviewed (29 Nov):** 47 tests pass; D1–D9 mostly fixed. New blockers: E1, where "bus stand" sends a Madurai complaint to GCC Zone 13 Adyar, and E2, where "seri seri" seals a complaint. The gate checks 29 of 137 golden expectations. **Waiting on build 5:** give the agent the rebuilt bundle and `PROMPT_ITERATION_5.md` (E1–E10).
+- **Round 2 deck drafted:** [12-slide Slides artifact](https://claude.ai/artifact/EA2gjg48xV4twpCKXYmV96). Placeholders left: yearly complaint volume, team name, YouTube and live links. Export the PDF from Share › Export.
 - **Design "Theru":** [frontend/mockups/nammakural-revamp.html](frontend/mockups/nammakural-revamp.html). Citizen screens 01–08 are **approved**. The operator studio (09–24) is a proposal that needs validation passes and owner tweaks before it becomes code.
 - **Round 2 closes 30 Nov 23:59 IST:** the demo video, PDF deck and submission are still open. Decide whether to demo this branch's working Tamil voice loop or v2.
 - v2 planning files are committed on this branch: `docs/audit/`, `docs/build/`, `docs/handoff/`, `handoff/`, the revamp mockup.

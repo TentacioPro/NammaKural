@@ -1,7 +1,7 @@
 # NammaKural v2: agent context bundle
 
 ## How to use
-**Continuing from build 3 (the current state):** unzip over the build-3 repository, so the new review lands in `reference/audits/`. Then paste `PROMPT_ITERATION_4.md`.
+**Continuing from build 4 (the current state):** unzip over the build-4 repository, so the new review lands in `reference/audits/`. Then paste `PROMPT_ITERATION_5.md`.
 
 **Starting fresh from Open-Voice-Drafter:**
 1. Unzip this bundle at the **root of the Open-Voice-Drafter repository**, overwriting `AGENTS.md` and `PRODUCT.md`.
@@ -13,7 +13,8 @@
 | Path | Purpose |
 |---|---|
 | `PROMPT.md` | The full prompt (corrections for build 2, M0′ and M1′) |
-| `PROMPT_ITERATION_4.md` | The follow-up prompt for build 3: defects D1–D9 in order |
+| `PROMPT_ITERATION_4.md` | The follow-up prompt for build 3: defects D1–D9 in order (done) |
+| `PROMPT_ITERATION_5.md` | The follow-up prompt for build 4: defects E1–E10 in order |
 | `AGENTS.md` | Invariants I1–I7, honesty rules H1–H6, gates |
 | `PRODUCT.md` | Goal, journey, **locked thresholds** |
 | `design/DESIGN.md`, `design/nammakural-revamp.html` | The approved citizen app design ("Theru") |

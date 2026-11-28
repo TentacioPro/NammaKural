@@ -12,7 +12,7 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Build React + Vite + TypeScript SPA (`frontend/`: `/`, `/debug`, `/traces`, `/telemetry`), Vercel ASGI (`api/index.py`, `vercel.json` `bom1`), Redis/TTL `SessionStore`, `RapidFuzz` landmark ranking, Sarvam `saaras:v4`/`bulbul:v2` adapters & GCC PGRS dry-run packet (`backend/portal_bridge.py`) (`pytest 83 passed`, `eval_gate 31/31`, `impeccable []`)~~ (2026-11-27, antigravity)
 - [ ] Verify end-to-end live mic STT (Tamil/Tanglish WebSpeech + `/api/stt`), natural back-and-forth turns, and barge-in with human voice in Chromium/Edge
 - [ ] Start Docker Desktop and run fresh-clone smoke check `docker compose up --build` (FastAPI `8000` + `coturn` `3478`)
-- [ ] Build 4-section PDF Pitch Deck (`Problem+Solution`, `Who/How Many`, `Dependencies/Fallback`, `Launch Plan`) via `open-design` / HTML->PDF
+- [~] Build 4-section PDF Pitch Deck (drafted as a Slides artifact; fill placeholders, then export the PDF) (`Problem+Solution`, `Who/How Many`, `Dependencies/Fallback`, `Launch Plan`) via `open-design` / HTML->PDF
 - [ ] Record <=3 minute unlisted/public YouTube demo video (live Tanglish/Tamil voice call -> Ward lookup -> Dual-Confirm HITL -> Portal card)
 - [ ] Final single submission on Scaler Round 2 portal (GitHub + YouTube + PDF + optional live link) before `30 Nov 23:59`
 
@@ -29,7 +29,8 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 ## Objective: v2 rebuild on Open-Voice-Drafter (`ovd/v2-base`; detail in [handoff](docs/handoff/2026-11-29-v2-rebuild-session.md))
 - [x] ~~Audit the 65-concept tree map, the Kimi stack and OVD builds 1–3; write the build kit, context bundle and iteration 4 prompt~~ (2026-11-29, claude)
 - [x] ~~Design "Theru": citizen app 01–08 approved; operator studio 09–24 proposed~~ (2026-11-29, claude)
-- [ ] Review build 4 (`open-voice-drafter (4).zip`) against D1–D9, write the build 4 review, the next iteration prompt, and rebuild the bundle
+- [x] ~~Review build 4 (`open-voice-drafter (4).zip`) against D1–D9, write the build 4 review, the next iteration prompt, and rebuild the bundle~~ (2026-11-29, claude)
+- [ ] Review build 5 against E1–E10 in `docs/audit/open-voice-drafter-build4-review.md`
 - [ ] Run studio validation passes (motion audit, deslop self-audit, keyboard and screen reader, narrow-pane rail) and apply owner tweaks, then approve and rebuild the bundle
 - [ ] Import builds 2–4 into `ovd/v2-base` as commits, if the owner wants the history
 - [x] ~~Commit and push this session's docs, mockup and bundle zip on `voice/grievance-e2e-flow-v1`~~ (2026-11-29, claude)

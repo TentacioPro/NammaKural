@@ -1,0 +1,1330 @@
+{
+ "version": "2026-11-28",
+ "rule": "status may only become 'done' when every id in tests passes in CI on real adapters (H1/H2)",
+ "concepts": [
+  {
+   "id": "C1",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P1",
+   "title": "Self-Hosted WebRTC Media Worker (LiveKit + Agent Worker)",
+   "summary": "Routes live browser and mobile audio through a self-hosted LiveKit room and a dedicated Python agent worker rather than turn-based HTTP uploads.",
+   "acceptance": [
+    "Verify LiveKit server starts cleanly with explicit room/token config and TLS termination",
+    "Confirm dedicated agent worker joins rooms and subscribes to inbound audio tracks",
+    "Verify worker lifecycle cleanly releases room resources on citizen hangup or crash"
+   ],
+   "failure_modes": [
+    "Worker exits or stalls when no real ASR/TTS adapter is bound, leaving citizen in a silent room.",
+    "Browser connects to room while worker fails token auth due to mismatched LIVEKIT_API_KEY/SECRET."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C2",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P1",
+   "title": "Hardened Coturn STUN/TURN Relay & Short-Lived Credentials",
+   "summary": "Provides reliable NAT traversal over restrictive corporate Wi-Fi and Indian mobile carrier CGNAT using time-limited HMAC TURN credentials.",
+   "acceptance": [
+    "Verify Coturn uses dynamic REST/HMAC short-lived credentials instead of static passwords",
+    "Confirm TURN_PUBLIC_IP, UDP/TCP relay port range, and firewall rules are documented and verified",
+    "Test both direct ICE and forced-TURN relay paths from a mobile cellular network"
+   ],
+   "failure_modes": [
+    "Static sample TURN credentials leak in browser ICE config, turning the relay into an open proxy.",
+    "Symmetric mobile NAT blocks UDP ICE candidates, causing one-way audio or silent connection timeouts."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C3",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P2",
+   "title": "ICE Restart & Mobile Network Handoff Recovery (Wi-Fi ↔ 4G/5G)",
+   "summary": "Recovers live WebRTC transport cleanly when a citizen walks between Wi-Fi and cellular data without losing the active grievance session or filled slots.",
+   "acceptance": [
+    "Verify client detects ICE disconnected/failed states and triggers automatic ICE restart",
+    "Confirm server preserves session_id, filled slots, and TurnCoordinator state across reconnects",
+    "Ensure in-flight generation or tool calls do not orphan when transport briefly drops"
+   ],
+   "failure_modes": [
+    "Transport reconnects with a fresh session ID, wiping all previously collected Tamil grievance slots.",
+    "Stale media track stays subscribed on worker after reconnect, burning CPU on dead silence."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C4",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P1",
+   "title": "Timestamped AudioFrame Provenance (Rate, Channels, Codec, Monotonic NS)",
+   "summary": "Wraps every decoded audio slice in an immutable AudioFrame carrying exact sample rate, channel count, sample format, codec, sequence, and monotonic capture timestamp.",
+   "acceptance": [
+    "Confirm AudioFrame enforces positive sample_rate_hz, valid channels, and monotonic capture_monotonic_ns",
+    "Verify every downstream consumer (VAD, ASR, replay) reads provenance fields instead of assuming 16kHz",
+    "Ensure sequence gaps or out-of-order frames are detected and logged as telemetry counters"
+   ],
+   "failure_modes": [
+    "Raw bytes passed without metadata cause 48kHz WebRTC Opus PCM to be interpreted as 16kHz (3x slow-mo).",
+    "Wall-clock timestamps instead of monotonic_ns jump backward on NTP sync and corrupt latency deltas."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C5",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P1",
+   "title": "Explicit Decode & Resampling (16 kHz Mono PCM, No 8 kHz Relabeling)",
+   "summary": "Decodes incoming Opus/WebM/PCM streams and resamples explicitly to 16 kHz mono PCM16 while preserving true original bandwidth provenance.",
+   "acceptance": [
+    "Verify actual polyphase/sinc resampling runs when input sample_rate_hz != 16000",
+    "Confirm 8 kHz narrowband telephony inputs retain narrowband flag rather than being relabeled wideband",
+    "Test stereo-to-mono downmixing without clipping or phase cancellation"
+   ],
+   "failure_modes": [
+    "Naive header relabeling of 8 kHz phone audio as 16 kHz destroys Tamil retroflexes (ழ/ள/ல) in ASR.",
+    "Integer overflow during stereo downmix introduces crackling that triggers false VAD speech starts."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C6",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P1",
+   "title": "Adaptive AEC / NS / AGC & Duplicate Echo-Cancellation Detection",
+   "summary": "Coordinates browser/OS echo cancellation and noise suppression with server-side DSP so the agent neither interrupts itself nor clips soft Tamil consonants.",
+   "acceptance": [
+    "Detect browser getUserMedia echoCancellation/noiseSuppression flags and forward them to worker",
+    "Disable duplicate server-side AEC/NS when endpoint DSP is already active",
+    "Validate noise-floor adaptation in street traffic, fan noise, and speakerphone playback"
+   ],
+   "failure_modes": [
+    "Double-applied AEC/NS clips unvoiced Tamil stops and fricatives, spiking ASR entity errors.",
+    "Speakerphone bleed leaks agent TTS back into the mic, causing constant self-barge-in loops."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C7",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P2",
+   "title": "Opt-In Acoustic Comfort Noise (-55 dBFS Pink Noise, VAD-Safe)",
+   "summary": "Mixes ultra-low-level room tone during active silent intervals so citizens never think the phone line dropped between turns.",
+   "acceptance": [
+    "Confirm comfort noise defaults to OFF and is explicitly opt-in via configuration",
+    "Verify output level stays around -55 dBFS and never masks soft elderly speech",
+    "Confirm comfort noise is never fed back into inbound VAD or ASR streams"
+   ],
+   "failure_modes": [
+    "Digital zero-silence (0.000 PCM) makes callers say \"Hello, kekutha?\" during 400ms thinking gaps.",
+    "Unfiltered comfort noise looped through speakerphone triggers continuous VAD false positives."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C8",
+   "pillar": "Realtime media transport & audio DSP",
+   "priority": "P0",
+   "title": "Client-Side Audio Playback Queue Flush on Barge-In",
+   "summary": "Immediately flushes buffered audio chunks in the browser/WebRTC audio element when a committed interruption occurs so the agent stops talking within <100ms.",
+   "acceptance": [
+    "Verify server sends an immediate flush/cancel control signal on TurnCoordinator epoch increment",
+    "Confirm browser AudioContext / HTMLAudioElement stops current playback and drops queued chunks",
+    "Measure time from barge-in detection to actual audible silence on mobile Chrome"
+   ],
+   "failure_modes": [
+    "Server cancels TTS generation, but 500–800ms of audio already in the browser buffer keeps talking over the citizen.",
+    "Race condition plays a late-arriving chunk from the previous epoch right after the buffer was flushed."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C9",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Dynamic Per-Slot Endpointing (YES_NO 150-250ms vs DIGITS/ADDRESS 800-1200ms)",
+   "summary": "Dynamically adjusts silence hangover thresholds based on the active SlotKind so confirmations snap back fast while phone numbers and addresses wait patiently.",
+   "acceptance": [
+    "Verify endpoint_window_ms() is wired to live workflow slot transitions (YES_NO, SHORT_CHOICE, FREE_TEXT, DIGITS, ADDRESS)",
+    "Confirm silence timers reset accurately when caller resumes speaking within the window",
+    "Calibrate initial millisecond hypotheses against real Tamil/Tanglish WAV replay recordings"
+   ],
+   "failure_modes": [
+    "Static 700ms VAD burns the entire sub-500ms TTFA budget before the LLM even starts.",
+    "Tight 200ms cutoff during phone-number entry chops 10-digit numbers into two broken turns."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C10",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P2",
+   "title": "Speaker-Paced Cadence Adaptation (EMA Caller Pacing + Low-Confidence Extension)",
+   "summary": "Tracks each caller’s natural pause rhythm via an exponential moving average and extends endpointing bounds when ASR confidence is low (<0.55).",
+   "acceptance": [
+    "Verify low-confidence extension stays bounded (<=1500ms) so turns never hang indefinitely",
+    "Confirm EMA cadence widens smoothly for slower elderly speakers and tightens for brisk speakers",
+    "Test that cadence resets cleanly at the start of every new call session"
+   ],
+   "failure_modes": [
+    "Elderly citizens pausing mid-thought (\"ஆமா... ஆனா...\") get repeatedly cut off by rigid fast windows.",
+    "Unbounded confidence extension adds 2+ seconds of dead air on noisy streets."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C11",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Acoustic VAD (Silero) + Learned Semantic Turn-Completion Detector",
+   "summary": "Pairs frame-level Silero VAD with a semantic end-of-turn model so mid-sentence breath pauses are distinguished from genuine turn completions.",
+   "acceptance": [
+    "Wire real Silero VAD ONNX runtime on 16kHz frames (pinned to CPU, verified frame size 32ms/512 samples)",
+    "Integrate semantic turn-completion classifier after acoustic silence candidate fires",
+    "Measure false-cut rate vs. added endpointing latency on Tamil multi-clause utterances"
+   ],
+   "failure_modes": [
+    "Pure acoustic VAD triggers on a 400ms breath pause after \"எங்க தெருவுல...\" and interrupts the citizen.",
+    "Mismatched Silero window sample size throws runtime errors or degrades speech probability scores."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C12",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Pause-and-Resume False-Interruption Window (250-350ms Hold)",
+   "summary": "Ducks or pauses agent audio immediately on incoming sound, holding for 250–350ms to verify whether it is real speech before cancelling generation.",
+   "acceptance": [
+    "Verify pause_for_possible_barge_in() pauses outbound audio without incrementing epoch yet",
+    "Implement the actual 250–350ms async classification timer in the session orchestrator",
+    "Confirm smooth audio resume when the trigger turns out to be a cough, horn, or backchannel"
+   ],
+   "failure_modes": [
+    "Auto-rickshaw horn or cough wipes a half-spoken readback and forces the agent to restart from scratch.",
+    "Hold window longer than 450ms makes real interruptions feel sluggish and unresponsive."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C13",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Context-Aware Backchannel Classifier (Punctuation Strip, Tamil/Tanglish Variants, State-Gated)",
+   "summary": "Classifies short acknowledgements (\"சரி\", \"ஆமா\", \"ம்ம்\", \"ok\") as non-interrupting during explanations, but as binding answers during confirmation/consent/OTP states.",
+   "acceptance": [
+    "Strip trailing/surrounding ASR punctuation (.,!?…) before lookup in classify_backchannel()",
+    "Include spoken Tamil/Tanglish variants (\"ம்ம்\", \"சரிங்க\", \"ஆமாங்க\", \"mm-hmm\")",
+    "Verify confirmation, consent, otp, and critical_readback contexts always return False"
+   ],
+   "failure_modes": [
+    "Streaming ASR outputs \"seri.\" with a period, missing the exact-match set and causing a false barge-in.",
+    "Treating \"ஆமா\" as an ignorable backchannel during double-confirmation discards the citizen’s approval."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C14",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P2",
+   "title": "Two-Way Active Agent Backchanneling (\"ம்ம்...\", \"புரியுதுங்க...\" on >5-6s Speech)",
+   "summary": "Injects soft, non-intrusive Tamil listening cues during long uninterrupted citizen explanations (>5–6s) so callers feel heard without losing the floor.",
+   "acceptance": [
+    "Track continuous caller speech duration and detect natural micro-pauses (>5–6s)",
+    "Pre-synthesize or cache low-volume Tamil listening cues (\"ம்ம்...\", \"ஆமாங்க...\", \"புரியுதுங்க...\")",
+    "Ensure agent backchannels never flip TurnCoordinator into SPEAKING or trigger self-barge-in"
+   ],
+   "failure_modes": [
+    "15 seconds of dead silence while an elder explains a water issue makes them stop and ask \"Hello?\"",
+    "Loud or mistimed backchannel plays over the caller’s key landmark name and breaks their train of thought."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C15",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Explicit Stop-Cue (\"stop\", \"niruthunga\", \"நிறுத்து\") & Intent-Shift Detection",
+   "summary": "Provides an instant deterministic stop path for explicit halt cues paired with semantic intent-shift detection for natural mid-sentence corrections.",
+   "acceptance": [
+    "Verify deterministic classify_explicit_stop() matches English, Tanglish, and Tamil stop words",
+    "Confirm explicit_stop=True always commits barge-in and increments epoch regardless of backchannel flag",
+    "Pair with semantic intent-shift check for corrections like \"இல்ல, அது வேற தெரு\""
+   ],
+   "failure_modes": [
+    "Caller says \"நிறுத்துங்க\" while agent reads a long summary, but agent keeps talking until turn end.",
+    "Overly broad stop matching cancels the turn when citizen says \"bus stop pakkathula\"."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C16",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P1",
+   "title": "Epoch-Tagged Cancellation & TurnCoordinator State Guards (TOOL_PENDING, HUMAN_HANDOFF, ENDPOINTING)",
+   "summary": "Maintains strict state invariants and monotonic turn epochs so stale LLM/TTS/tool results are dropped and human operators are never overwritten by AI.",
+   "acceptance": [
+    "Confirm TOOL_PENDING is preserved when a backchannel arrives mid-tool execution",
+    "Verify HUMAN_HANDOFF blocks start_generation() and resolve_incoming_speech() until resume_from_handoff()",
+    "Confirm ENDPOINTING has an explicit transition method and is_current_epoch() gates every async write"
+   ],
+   "failure_modes": [
+    "User says \"okay\" while a ward lookup runs, overwriting TOOL_PENDING with LISTENING and dropping the tool.",
+    "Caller speaks to a human staff operator and accidentally wakes the AI agent back up mid-handoff."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C17",
+   "pillar": "Turn-taking, endpointing & barge-in",
+   "priority": "P0",
+   "title": "Live Async Session Orchestrator (Cancellable ASR/LLM/TTS Tasks & Audio Queue)",
+   "summary": "The central async runtime loop connecting transport, VAD, StreamingASR, TurnCoordinator, workflow/LLM, normalizer, StreamingTTS, and outbound playback queues.",
+   "acceptance": [
+    "Propagate session_id, turn_id, and epoch across every spawned asyncio.Task",
+    "Cancel in-flight LLM and TTS tasks immediately on committed barge-in with clean CancelledError handling",
+    "Verify bounded outbound audio queue flushes cleanly with zero leaked chunks from prior epochs"
+   ],
+   "failure_modes": [
+    "Uncancelled TTS task keeps writing old-turn audio chunks into the queue after a barge-in.",
+    "Unhandled exception in one streaming coroutine crashes the entire room session instead of recovering."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C18",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Live Streaming Partial/Final ASR (Sarvam saaras:v4 codemix WS / Local Streaming IndicConformer)",
+   "summary": "Consumes timestamped AudioFrames over a persistent stream and emits real-time Tamil/Tanglish partial and final hypotheses instead of batch WebM uploads.",
+   "acceptance": [
+    "Implement concrete StreamingASR adapter emitting Transcript with speech_end_monotonic_ns and emitted_monotonic_ns",
+    "Verify Sarvam saaras:v4 codemix mode outputs Tamil script + English words cleanly (not translate mode)",
+    "Benchmark local streaming IndicConformer / SraVaani latency and WER on 8kHz + 16kHz Tamil clips"
+   ],
+   "failure_modes": [
+    "Batch REST upload adds 600–1200ms overhead after end-of-speech, making sub-500ms TTFA impossible.",
+    "Using translate endpoint instead of codemix strips Tamil nuance and mangles local street names."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C19",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Dynamic State-Scoped Keyterm Injection (Mid-Call Config Updates, Capped Size)",
+   "summary": "Dynamically pushes only the landmarks, wards, and agency acronyms relevant to the active workflow state and district into the streaming ASR session.",
+   "acceptance": [
+    "Verify StreamingASR supports mid-call keyterms update when workflow transitions (e.g., district -> ward)",
+    "Cap injected keyterm list size per turn to prevent decoder over-biasing",
+    "Benchmark false-insertion rate on non-landmark Tamil utterances with keyterms active"
+   ],
+   "failure_modes": [
+    "Loading all 38 TN districts + thousands of streets globally causes ASR to hallucinate boosted street names.",
+    "Zero keyterms causes \"TANGEDCO\" or \"Velachery\" to transcribe as gibberish on 8kHz phone lines."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C20",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Multi-Layer Transcript Provenance (asr_raw, asr_final, normalized, candidate_entities, validated)",
+   "summary": "Preserves every stage of transcript transformation separately so downstream NLU, audits, and OOV mining can trace errors without corrupting original evidence.",
+   "acceptance": [
+    "Confirm asr_raw and asr_final are stored immutably alongside normalized_text",
+    "Verify candidate_entities keep match source and confidence scores before becoming validated_value",
+    "Ensure audit logs reference provenance layers without leaking raw PII into metrics/traces"
+   ],
+   "failure_modes": [
+    "In-place regex mutation overwrites asr_raw, making it impossible to diagnose whether ASR or NLU failed.",
+    "Unvalidated candidate entities leak straight into the grievance draft as confirmed facts."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C21",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Conservative Versioned Post-ASR Phonetic Repair (Never Rewrite Negation/Consent/Names/IDs)",
+   "summary": "Applies data-driven, region-scoped phonetic repairs only for measured recurring ASR errors while strictly forbidding silent mutation of high-risk tokens.",
+   "acceptance": [
+    "Confirm repair lexicon is versioned external data, not hardcoded Python regex chains",
+    "Verify explicit denylist prevents rewriting negation (\"இல்ல\"), consent (\"ஆமா\"), amounts, names, or IDs",
+    "Test every new repair entry against the frozen WAV replay suite for zero false-positive regressions"
+   ],
+   "failure_modes": [
+    "Over-eager phonetic repair flips \"இல்ல\" (no) or mangles a citizen’s personal name into a landmark.",
+    "Unversioned inline regex tweaks silently break previously working districts."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C22",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Silence & Background Noise Hallucination Gating (VAD + Noise Floor + Confidence)",
+   "summary": "Combines acoustic energy, measured noise floor, and calibrated ASR confidence to drop phantom transcripts from fans, traffic, and background Tamil TV.",
+   "acceptance": [
+    "Verify frames below VAD speech threshold never enter final turn commit",
+    "Gate low-confidence short hypotheses during high background noise floor",
+    "Test 30-second pure silence and street-noise WAV fixtures to confirm 0% hallucination-on-silence"
+   ],
+   "failure_modes": [
+    "Whisper/ASR hallucinates \"நன்றி\" or \"சப்ஸ்கிரைப் பண்ணுங்க\" during ceiling fan noise, advancing the FSM.",
+    "Distant Tamil TV dialogue gets captured as the citizen’s complaint description."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C23",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P0",
+   "title": "Dual-Script Canonical Entity Graph (Tamil Unicode + Tanglish + Slang -> Canonical IDs)",
+   "summary": "Resolves colloquial Tamil, formal Tamil, Romanized Tanglish, and agency slang (\"கரண்ட்\", \"EB\", \"power\") to canonical department and location IDs.",
+   "acceptance": [
+    "Verify both Tamil Unicode and Romanized Tanglish resolve identically to canonical issue/agency IDs",
+    "Ensure ambiguous top-2 location/entity scores trigger clarification instead of silent guessing",
+    "Confirm unsupported locations fail closed with a truthful referral rather than forcing a fixture match"
+   ],
+   "failure_modes": [
+    "Hardcoded regex in _ISSUE_PATTERNS misses everyday Tanglish like \"streetlight-a fix pannunga\".",
+    "Coarse GPS or generic district match falsely assigns Ward 103 to a completely different Chennai zone."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C24",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P1",
+   "title": "Generational Tamil Number Words & Relative IST Date Parsing",
+   "summary": "Parses spoken Tamil number words (\"ஒன்பது எட்டு நாலு\", \"மூணு நாளா\") alongside English digits and resolves relative dates (\"நாளைக்கு காலைல\") deterministically in IST.",
+   "acceptance": [
+    "Test Tamil spoken digits (0–9, tens, hundreds, thousands) converting accurately to normalized digits",
+    "Verify mixed Tamil+English phone numbers and street ordinals (\"மூணாவது தெரு\") parse cleanly",
+    "Confirm relative date phrases resolve strictly against Asia/Kolkata (IST) timezone"
+   ],
+   "failure_modes": [
+    "55+ citizen speaks phone number in pure Tamil words and the digit-only parser rejects it 3 times.",
+    "Server running in UTC resolves \"இன்னைக்கு காலைல\" to yesterday’s date after 6:30 PM IST."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C25",
+   "pillar": "Streaming ASR, vocabulary & Tamil NLU",
+   "priority": "P2",
+   "title": "4-Layer Hot-Reloadable Vocabulary Packs & Open-Dataset OOV Flywheel (Vaani, IndicVoices, IISc-MILE)",
+   "summary": "Externalizes keyterms, phonetic repair, canonical aliases, and TTS pronunciations into versioned hot-reload packs seeded from open Tamil corpora and live OOV corrections.",
+   "acceptance": [
+    "Separate all 4 vocabulary layers into versioned data files loadable without code deploys",
+    "Verify commercially safe open datasets (Project Vaani, IndicVoices, IISc-MILE) seed colloquial Tamil variants",
+    "Log anonymized OOV diffs (asr_raw vs. citizen Clarity Popup edit) for weekly promotion after replay check"
+   ],
+   "failure_modes": [
+    "Vocabulary stays frozen as a small developer-authored list, missing real Madurai/Kongu/Nellai terms.",
+    "Using non-commercial research datasets creates licensing blockers for civic deployment."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C26",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P1",
+   "title": "Declarative Slot-Driven Workflow Graph (Config Over Hardcoded Python if/else)",
+   "summary": "Defines civic grievance states, required fields, validators, and transitions in declarative schemas rather than brittle hardcoded Python branches.",
+   "acceptance": [
+    "Verify next-state selection computes dynamically from missing/unverified required contract fields",
+    "Confirm new departments or channels can be added via versioned config without rewriting FSM loops",
+    "Validate slot schema types and constraints deterministically in code"
+   ],
+   "failure_modes": [
+    "Rigid linear step 1->2->3 logic breaks whenever a citizen provides facts in a natural human order.",
+    "Adding a second agency (CMWSSB/TANGEDCO) requires duplicating hundreds of lines of workflow code."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C27",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P0",
+   "title": "Turn-1 Over-Answering & Dynamic Missing-Slot Skipping",
+   "summary": "Extracts all valid slots spoken in a single breath (issue + landmark + duration) and jumps straight to the first actually missing or unverified slot.",
+   "acceptance": [
+    "Test Turn-1 utterance \"Tower Park back side-la 3 days-a streetlight eriyala\" captures issue, landmark, and duration",
+    "Verify agent skips re-asking already captured fields and asks only one missing question at a time",
+    "Confirm low-confidence extracted fields still get verified rather than silently skipped"
+   ],
+   "failure_modes": [
+    "Citizen states landmark in Turn 1, and agent robotically asks \"எந்த ஏரியா சொல்லுங்க?\" in Turn 2.",
+    "Greedy extraction fills slots from ambiguous text without marking confidence or provenance."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C28",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P0",
+   "title": "Dependency-Invalidation Rollback Graph (Location Edit -> Invalidates Ward/Agency/Confirm)",
+   "summary": "Automatically invalidates dependent downstream slots and prior confirmations whenever a citizen repairs an upstream fact verbally or via the Clarity Popup.",
+   "acceptance": [
+    "Define explicit dependency edges (location -> ward, agency, draft_revision, voice_confirm_count)",
+    "Verify mid-call correction (\"இல்ல, அது மடிப்பாக்கம்\") resets confirmation count to 0 and recomputes route",
+    "Confirm unaffected independent slots (e.g., citizen name or phone) are preserved without re-asking"
+   ],
+   "failure_modes": [
+    "Citizen fixes location at review stage, but draft still submits with old Ward 103 and stale confirmation.",
+    "Rollback wipes the entire session instead of only dependent fields, forcing the citizen to start over."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C29",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P1",
+   "title": "1-Level Digression Stack & Answer-Then-Bridge Rule",
+   "summary": "Allows citizens to ask side questions mid-flow (\"அதிகாரி என் நம்பருக்கு கால் பண்ணுவாரா?\"), answers warmly in one sentence, and bridges smoothly back to the paused slot.",
+   "acceptance": [
+    "Detect side-question intent without treating it as a failed slot fill or incrementing slot_attempts",
+    "Answer concisely in spoken Kodunthamizh and append a natural bridge back to active_goal in the same turn",
+    "Cap digression depth (1-level stack) so multi-turn tangents gracefully return to the grievance plan"
+   ],
+   "failure_modes": [
+    "Side question about privacy is treated as an invalid landmark, causing \"புரியல, லேண்ட்மார்க் சொல்லுங்க\" loop.",
+    "Agent answers the side question and completely forgets which slot it was collecting."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C30",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P2",
+   "title": "Multi-Intent Utterance Decomposition (Parallel Read-Only + Queued Mutations)",
+   "summary": "Separates compound citizen requests (e.g., streetlight out + check last week’s water ticket) into parallel read-only lookups and distinct per-authority drafts.",
+   "acceptance": [
+    "Explicitly keep single-intent scope for initial Tower Park pilot, then enable issue-level records",
+    "Ensure emergency/hazard triage preserves non-urgent secondary issues instead of silently dropping them",
+    "Require separate confirmation per authority when splitting into multiple drafts"
+   ],
+   "failure_modes": [
+    "Mixed sewage + water + sparking wire report yields only the electricity alert and silently drops sewage/water.",
+    "Single destination draft merges two unrelated departments into one broken GCC PGRS form."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C31",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P1",
+   "title": "Per-Slot Retry Circuit Breaker & Semantic Loop Detection",
+   "summary": "Tracks per-slot failure counts and semantic repetition across turns, pivoting strategy automatically (rephrase -> spell/type/popup -> human handoff) instead of looping forever.",
+   "acceptance": [
+    "Track slot_attempts[slot_name]; attempt 2 narrows/rephrases, attempt 3 offers typing/Clarity Popup/handoff",
+    "Detect semantic repetition of consecutive agent replies (not just exact string equality)",
+    "Verify clean escalation path when noisy audio prevents voice capture of a street name"
+   ],
+   "failure_modes": [
+    "Noisy street name fails ASR 5 times in a row and agent repeats the exact same prompt until caller hangs up.",
+    "Retry counter is global instead of per-slot, triggering premature handoff on a long legitimate call."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C32",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P1",
+   "title": "State-Scoped Tool Visibility (Hide Mutating Tools Until Code Verifies Prerequisites)",
+   "summary": "Dynamically filters the tool schemas exposed to the LLM based on the current verified state so mutating actions cannot even be invoked prematurely.",
+   "acceptance": [
+    "Confirm submit/handoff/seal tools are omitted from LLM tool list until required slots and consent pass code checks",
+    "Keep read-only lookup tools available only when relevant inputs exist",
+    "Verify code-level authorization gate still rejects unauthorized tool calls even if hallucinated"
+   ],
+   "failure_modes": [
+    "LLM hallucinates a submit_grievance tool call on Turn 1 before collecting landmark or double confirmation.",
+    "Exposing 15 tools on every turn bloats prompt tokens and slows TTFT past the 500ms budget."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C33",
+   "pillar": "Guided dynamic flow & bounded autonomy",
+   "priority": "P1",
+   "title": "Compact Mission-State Injection (filled_slots, missing_slots, active_goal, recent_openers)",
+   "summary": "Appends a compact, machine-generated JSON state card after the frozen system prompt prefix on every turn to keep the LLM on-plan without breaking KV-cache reuse.",
+   "acceptance": [
+    "Keep system prompt + base persona byte-identical at the start of every request (prefix cache friendly)",
+    "Inject compact JSON with filled_slots, missing_slots, active_goal, and recent_openers at the tail",
+    "Verify prompt token growth stays bounded even on 15+ turn disambiguation calls"
+   ],
+   "failure_modes": [
+    "Mutating the top of the system prompt each turn invalidates llama.cpp/vLLM KV cache and adds 200ms+ TTFT.",
+    "Without recent_openers tracking, LLM starts 6 consecutive turns with \"சரிங்க...\"."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C34",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P1",
+   "title": "Blocking vs Non-Blocking Tool Policy Registry",
+   "summary": "Classifies every tool with explicit execution metadata: safe read-only lookups run NON_BLOCKING while irreversible mutations run BLOCKING behind verified confirmation.",
+   "acceptance": [
+    "Confirm every registered tool declares side_effect_class (read_only vs mutation) and blocking policy",
+    "Verify NON_BLOCKING tools never stall conversational acknowledgement",
+    "Verify BLOCKING tools require explicit code-verified confirmation before execution"
+   ],
+   "failure_modes": [
+    "Read-only ward lookup blocks the voice loop for 1.5 seconds of dead air before agent acknowledges caller.",
+    "Mutating call runs asynchronously without confirmation and executes even after citizen says \"வேண்டாம்\"."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C35",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P2",
+   "title": "Async Response Scheduling (SILENT, WHEN_IDLE, INTERRUPT)",
+   "summary": "Controls how background tool completions re-enter the live conversation: quietly updating context, speaking after the current turn, or interrupting only for urgent alerts.",
+   "acceptance": [
+    "Confirm SILENT updates working memory without triggering TTS output",
+    "Verify WHEN_IDLE queues delivery until TurnCoordinator is not actively speaking/listening",
+    "Restrict INTERRUPT strictly to authorized life-safety or critical failure alerts"
+   ],
+   "failure_modes": [
+    "Background lookup finishes mid-sentence and interrupts the citizen with an unprompted status update.",
+    "Silent update never gets surfaced to the LLM on the next turn, causing stale answers."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C36",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P2",
+   "title": "Speculative Read-Only Prefetching on Stable High-Confidence Partials",
+   "summary": "Triggers side-effect-free lookups (ward resolution, ticket status) on stable high-confidence streaming ASR partials so results are ready before end-of-speech.",
+   "acceptance": [
+    "Enforce strict read-only guard so speculative prefetch can never trigger a mutation",
+    "Require partial stability window + high confidence (>=0.85) before firing prefetch",
+    "Discard prefetched result cleanly if final transcript diverges from the partial"
+   ],
+   "failure_modes": [
+    "Unstable partial (\"வேலூர்\" -> \"வேளச்சேரி\") prefetches wrong district and leaks Vellore data into reply.",
+    "Aggressive prefetching without dedupe fires 5 identical API calls during a single 3-second utterance."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C37",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P2",
+   "title": "Multi-Tool Parallel Response Aggregation",
+   "summary": "Batches concurrent background tool completions silently and delivers one coherent spoken Tamil summary once all required results arrive.",
+   "acceptance": [
+    "Verify parallel read-only tools execute concurrently via asyncio.gather / TaskGroup",
+    "Confirm intermediate completions stay SILENT until the batch completes or hits a timeout",
+    "Handle partial batch failure gracefully (report what succeeded + honest fallback for what timed out)"
+   ],
+   "failure_modes": [
+    "Three parallel tools finish 200ms apart and trigger 3 separate overlapping TTS responses.",
+    "One slow secondary tool stalls the entire batch indefinitely without a per-tool timeout."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C38",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P1",
+   "title": "Active-Call Deduplication & Concurrency-Safe Backend Idempotency Keys",
+   "summary": "Deduplicates identical in-flight (tool_name, args_hash) calls and attaches deterministic idempotency keys to mutations so retries never create duplicate filings.",
+   "acceptance": [
+    "Verify process-local dedupe coalesces repeated calls while an identical request is in flight",
+    "Upgrade mutating operations to durable database-backed idempotency keys keyed by draft revision",
+    "Test cancel-and-retry races to confirm zero duplicate records created"
+   ],
+   "failure_modes": [
+    "Impatient citizen repeats \"confirm\" twice on a slow network, creating two duplicate grievance drafts.",
+    "Process-local dedupe dict fails across multiple uvicorn workers behind a load balancer."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C39",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P1",
+   "title": "Progressive Tool Narration & Intent-Echoing Bridges (>500ms Only, No Generic Fillers)",
+   "summary": "Emits zero canned fillers on fast turns (<500ms), and speaks one specific intent-echoing Tamil bridge (\"அண்ணா ஆர்ச் வார்டு விவரத்தை செக் பண்றேன்...\") only when a tool genuinely exceeds 500ms.",
+   "acceptance": [
+    "Verify fast turns (<500ms) never emit \"ஒரு நிமிஷம்\" or \"Let me check\" stalling fillers",
+    "Emit structured tool progress events and trigger a single intent-echoing bridge after >500ms",
+    "Cancel pending bridge if the tool completes right before the 500ms threshold"
+   ],
+   "failure_modes": [
+    "Canned filler before every fast turn adds 800ms of artificial latency and feels robotic.",
+    "3-second external lookup plays total silence, making the citizen hang up."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C40",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P1",
+   "title": "Mid-Flight Slot Patching (Clarity Popup / GPS / DTMF Live Mutation + Epoch Bump)",
+   "summary": "Allows typed text, Clarity Popup inline edits, GPS fixes, or DTMF digits to update active session state live without muting the mic or restarting the call.",
+   "acceptance": [
+    "Debounce inline UI draft edits and patch server working state cleanly without dropping audio",
+    "If a critical slot mutates mid-generation, bump TurnCoordinator.epoch and regenerate cleanly",
+    "Confirm edited field immediately reflects in the agent’s next spoken readback and invalidates old confirmation"
+   ],
+   "failure_modes": [
+    "Citizen corrects street name in the UI card, but voice agent reads back the old ASR street name.",
+    "Un-debounced keystrokes flood the backend with 15 patch requests per second."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C41",
+   "pillar": "Dynamic tool calling & agency",
+   "priority": "P1",
+   "title": "Epoch-Gated Stale Tool Result Dropping",
+   "summary": "Tags every tool invocation with the active TurnCoordinator.epoch and discards any late-arriving result whose epoch no longer matches after a barge-in or correction.",
+   "acceptance": [
+    "Pass captured epoch into every async tool wrapper and check is_current_epoch(epoch) before committing result",
+    "Ensure dropped stale results are logged in telemetry for latency/race visibility",
+    "Verify stale tool exceptions do not surface as user-facing errors after a new turn started"
+   ],
+   "failure_modes": [
+    "Caller says \"Not Anna Nagar, T Nagar!\" and 1.2s later the Anna Nagar lookup returns and overwrites T Nagar.",
+    "Timeout exception from an aborted old epoch triggers an error apology during the new healthy turn."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C42",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Non-Thinking Fast Path (reasoning_effort=\"none\") & Byte-Exact Prefix Caching",
+   "summary": "Keeps chain-of-thought reasoning disabled on the live conversational path and freezes the system prompt + tool schemas byte-for-byte for KV-cache prefix reuse.",
+   "acceptance": [
+    "Confirm reasoning_effort=\"none\" (or thinking disabled) on all live voice LLM calls",
+    "Verify static system prompt prefix is byte-identical across turns so llama.cpp/vLLM reuses KV cache",
+    "Measure warm vs. cold TTFT on local Gemma 4 E2B Q4_K_M and cloud API backends"
+   ],
+   "failure_modes": [
+    "Hidden reasoning tokens add 800–2500ms of silent delay before the first spoken word emits.",
+    "Injecting dynamic timestamps at line 1 of the system prompt causes 0% KV-cache hit rate."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C43",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P0",
+   "title": "Strict Two-Register Split (Spoken Kodunthamizh vs Formal Officer Petition)",
+   "summary": "Speaks warm, concise everyday Kodunthamizh (1–2 short sentences) to the citizen while separately generating a crisp, formal officer-ready petition for the civic portal.",
+   "acceptance": [
+    "Audit all spoken templates/prompts to eliminate newsreader Senthamizh (\"பதிவு செய்யப்பட்டது\", \"கூறுங்கள்\")",
+    "Verify spoken replies stay <= 2 short sentences with natural contractions (\"பண்றேன்\", \"சொல்லுங்க\", \"ஆயிடுச்சு\")",
+    "Confirm the generated portal draft narrative remains structured, complete, and officer-readable"
+   ],
+   "failure_modes": [
+    "Stiff textbook Senthamizh sounds alien and intimidating to everyday and elderly Tamil Nadu citizens.",
+    "Translated English support clichés (\"உங்கள் பொறுமைக்கு நன்றி\") break native Tamil immersion."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C44",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Cultural Politeness (நீங்க/-ங்க), Empathy-First Phrasing & Anti-Repetition Opener Tracking",
+   "summary": "Uses warm respectful \"-ங்க\" endings, acknowledges citizen frustration in 3–4 words before asking for slots, and varies turn openers so the agent feels alive.",
+   "acceptance": [
+    "Verify warm respectful \"நீங்க / -ங்க\" register across all responses without assuming caller gender",
+    "Confirm stressed/urgent reports receive a brief empathetic acknowledgement before slot questions",
+    "Track last 2–3 openers in session state so consecutive turns never repeat \"சரிங்க...\""
+   ],
+   "failure_modes": [
+    "Starting every turn with \"சரிங்க, ...\" immediately betrays a scripted bot.",
+    "Jumping straight to \"Enter landmark\" when a caller has had no water for 3 days feels cold and robotic."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C45",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Seamless Tanglish & Hybrid Morphology Mirroring (Zero Language Toggle)",
+   "summary": "Opens in warm spoken Tamil and automatically mirrors the caller’s exact Tamil-English mix and hybrid suffixes (\"streetlight-a fix pannunga\") without asking them to pick a language.",
+   "acceptance": [
+    "Confirm zero \"Press 1 for Tamil / Press 2 for English\" or forced language-toggle gates",
+    "Test hybrid morphology (\"current-u pochu\", \"water-ey varala\", \"bill-la mistake\") end-to-end",
+    "Verify full-sentence English pivots and back-to-Tamil returns keep the same voice and session"
+   ],
+   "failure_modes": [
+    "Forcing a language toggle creates friction for Tanglish speakers who mix both languages every sentence.",
+    "Switching TTS voice mid-call when an English sentence appears causes a jarring speaker change."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C46",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P0",
+   "title": "Strict display_text vs Tamil Unicode tts_text Split (Phonetic Tamil for Loanwords)",
+   "summary": "Separates screen display text from TTS input, ensuring tts_text is strictly spoken Tamil Unicode (including phonetic Tamil for English loanwords like \"ஸ்ட்ரீட் லைட்\").",
+   "acceptance": [
+    "Verify Romanized Tanglish (\"unga sollunga\") is NEVER passed into edge-tts or any ta-IN TTS voice",
+    "Confirm everyday English civic words in tts_text are transliterated phonetically (\"வார்டு\", \"கரண்ட்\", \"ஓ டி பி\")",
+    "Check Reply contract populates both display_text and tts_text on every turn"
+   ],
+   "failure_modes": [
+    "Passing Romanized Tanglish into ta-IN-PallaviNeural produces heavy robotic English/Hindi accent distortion.",
+    "Unescaped English acronyms (\"GCC PGRS\") get spelled out awkwardly or skipped by Tamil TTS."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C47",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Provider-Independent Speech Normalizer (Markdown Strip, en-IN->ta-IN Guard, Pronunciation Lexicon)",
+   "summary": "Cleans LLM output before any TTS provider sees it: strips markdown/emojis, expands dates/currency/acronyms, applies versioned TN pronunciations, and enforces the ta-IN script guard.",
+   "acceptance": [
+    "Confirm markdown (**bold**, bullets), emojis, and control tokens are stripped before synthesis",
+    "Verify en-IN -> ta-IN Unicode guard prevents Tamil script from ever hitting an English voice",
+    "Apply versioned pronunciation overrides (TANGEDCO -> டேன்ஜெட்கோ, CMWSSB -> மெட்ரோ வாட்டர்) deterministically"
+   ],
+   "failure_modes": [
+    "TTS literally speaks \"asterisk asterisk Ward 103 asterisk asterisk\" or pauses weirdly on emojis.",
+    "Switching TTS providers changes pronunciation behavior because normalization was left to vendor defaults."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C48",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Extempore Tamil Voice Selection & Interleaved First-Chunk Streaming TTS (3-5 Word Flush, Cancellable)",
+   "summary": "Uses a conversational Tamil voice (e.g., Sarvam Bulbul or Indic Parler-TTS / IndicF5), flushes the first 3–5 word clause early for low TTFB, and supports immediate mid-stream abort.",
+   "acceptance": [
+    "Implement concrete StreamingTTS adapter yielding AudioChunk with sequence and generated_monotonic_ns",
+    "Flush first short clause (3–5 words) immediately, then stream natural comma/sentence boundaries",
+    "Verify closing/cancelling the async iterator mid-sentence stops synthesis immediately with zero leaked chunks"
+   ],
+   "failure_modes": [
+    "Waiting for full-sentence synthesis before emitting byte 1 adds 400–900ms to TTFA.",
+    "Splitting clauses too aggressively mid-phrase causes audible pitch jumps and robotic seams in Tamil."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C49",
+   "pillar": "Native Tamil speech, LLM fast path & TTS",
+   "priority": "P1",
+   "title": "Adaptive Pacing & Selective 0.75x Slowdown for Critical Readbacks (OTPs, Phones, IDs)",
+   "summary": "Speaks routine turns briskly (mirroring caller cadence) and drops speaking_rate to ~0.75x strictly when reading back high-risk numbers, OTPs, and petition IDs.",
+   "acceptance": [
+    "Confirm StreamingTTS adapter actually honors the speaking_rate parameter on the chosen provider",
+    "Group phone numbers (3-3-4) and OTPs (2-2-2) with deliberate comma pauses at 0.75x speed",
+    "Audibly verify 0.75x rate does not introduce vocal slurring or artifacts on the chosen Tamil voice"
+   ],
+   "failure_modes": [
+    "Fast 10-digit readback forces elderly citizens to ask for repeats 2–3 times.",
+    "Slowing down the entire conversation to 0.75x makes the agent feel painfully sluggish."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C50",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Explicit Opt-In DPDP Consent & Mid-Call Withdrawal / Wipe",
+   "summary": "Requires explicit citizen opt-in before enabling mic, text, GPS, or attachments, and supports immediate mid-call consent withdrawal that halts processing and clears transient data.",
+   "acceptance": [
+    "Change VoiceAgentPage.tsx and backend/state.py so unseen sessions default dpdp_consented to FALSE",
+    "Block mic, text turn, GPS, and file upload until citizen explicitly opts in",
+    "Verify mid-call consent withdrawal immediately stops processing, cancels active tasks, and clears session state"
+   ],
+   "failure_modes": [
+    "Session storage initializes consent as granted by default, violating DPDP explicit opt-in requirements.",
+    "Withdrawing consent mid-call stops UI input but leaves a background task or draft persisted on server."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C51",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Honest Phone-Possession OTP Auth (NK_AUTH_REQUIRED=1, Strictly No Aadhaar/UIDAI Confusion)",
+   "summary": "Verifies phone-number possession via provider-backed SMS OTP with HttpOnly cookies, fails closed when NK_AUTH_REQUIRED=1, and strictly excludes Aadhaar/UIDAI claims or collection.",
+   "acceptance": [
+    "Verify NK_AUTH_REQUIRED=1 fails closed without a configured SMS provider (no synthetic demo OTP in prod)",
+    "Label sign-in accurately as mobile phone-possession OTP—never \"Aadhaar verification\" or UIDAI auth",
+    "Confirm app never requests, validates, or stores Aadhaar numbers and keeps app OTP separate from portal OTP"
+   ],
+   "failure_modes": [
+    "Demo synthetic OTP accidentally stays enabled in a deployed pilot, allowing trivial auth bypass.",
+    "UI claims \"Aadhaar OTP sign-in\" without authorized UIDAI integration, creating legal/compliance risk."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C52",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Global Safety & Emergency Interrupts (P0/P1 Deterministic Table + Async Semantic Hazard Classifier)",
+   "summary": "Evaluates life-safety emergencies (fire, live wire sparks, medical, gas leak) on EVERY turn outside routine slots, immediately routing to verified numbers (112, 108, 101, 1906, 1912).",
+   "acceptance": [
+    "Verify P0/P1 hazards interrupt from ANY workflow state (not just Turn 1 GREET)",
+    "Confirm electrical hazards (\"live wire sparks\", \"ஷாக் அடிக்குது\") leave the normal GCC streetlight path immediately",
+    "Pair deterministic safety triggers with an async semantic hazard classifier for novel colloquial phrasing"
+   ],
+   "failure_modes": [
+    "Citizen starts a routine streetlight report and mentions a sparking live wire in Turn 3, trapped inside slot filling.",
+    "Keyword-only safety list misses colloquial Tamil phrasing like \"தண்ணிக்குள்ள கம்பி விழுந்து ஷாக் அடிக்குது\"."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C53",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Pre-LLM Privacy Firewall (Spoken Tamil & Digit PII Scrubbing Before Inference/Traces)",
+   "summary": "Detects and redacts government IDs, Aadhaar-like 12-digit sequences, phone numbers (including spoken Tamil number words), emails, and OTPs before LLM inference, OTel spans, or logs.",
+   "acceptance": [
+    "Verify PII scrubbing runs BEFORE external LLM calls and BEFORE span/log emission",
+    "Handle both numeric digits and spoken Tamil number sequences (\"ஒன்பது எட்டு நாலு...\")",
+    "Ensure legitimate ward numbers (Ward 103) and ticket references are not falsely redacted"
+   ],
+   "failure_modes": [
+    "Citizen speaks an Aadhaar number or OTP aloud and it gets exported verbatim into Jaeger trace attributes.",
+    "Over-aggressive digit regex redacts \"Ward 103\" or \"Vth Avenue\", breaking location resolution."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C54",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Versioned Official Civic Channel Contracts (Verified GCC PGRS 4-Step Schema + Explicit Unknowns)",
+   "summary": "Binds the draft builder directly to versioned, evidence-backed public portal schemas (starting with GCC PGRS 4-step form + 1913/WhatsApp) while marking unverified server rules as unknown.",
+   "acceptance": [
+    "Record observed GCC PGRS 4-step fields, source URL, verification date, and <1MB attachment rule in tn_public_catalog.json",
+    "Update portal_bridge.py to consume the catalog contract instead of hardcoded GCC_SCHEMA_META preview dicts",
+    "Keep unverified dynamic dropdowns/server rules explicitly marked as unknown (never fabricate requiredness)"
+   ],
+   "failure_modes": [
+    "Draft builder hardcodes a stale subset of fields that does not match the live GCC PGRS portal steps.",
+    "Marking required: null fields as \"complete\" misleads citizens into thinking no portal input remains."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C55",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P0",
+   "title": "Honest Case Lifecycle (DRAFT -> APPROVED -> CHANNEL_OPENED -> reported_by_citizen -> VERIFIED)",
+   "summary": "Maintains strictly truthful status transitions so the agent never claims a grievance was \"officially filed\" until an authorized integration returns a verifiable agency receipt.",
+   "acceptance": [
+    "Keep submitted=false and clearly state \"Prepared & Ready for Citizen Handoff\" when opening public portals",
+    "Label citizen-entered ticket numbers strictly as reported_by_citizen, never agency-verified",
+    "Explain clearly that the citizen must complete portal OTP/CAPTCHA and click Submit on the official site"
+   ],
+   "failure_modes": [
+    "Agent speaks \"உங்க புகார் பதிவு ஆயிடுச்சு\" when only a local draft was saved, causing citizen to walk away without filing.",
+    "Confusing local draft ID with an official GCC PGRS petition number."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C56",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P1",
+   "title": "Revision-Bound Voice Double Confirmation (உறுதி/confirm x2) & Linked <1MB Attachments",
+   "summary": "Reads back confirmed issue, Ward 103 landmark, and authority; requires two distinct spoken confirmations bound to the current draft revision; and links consent-gated <1MB photo attachments.",
+   "acceptance": [
+    "Confirm /api/hitl/seal binds approval to draft revision, location, and issue—invalidating prior confirm on any edit",
+    "Require two distinct confirmation turns (\"உறுதி\" / \"confirm\") in voice-double mode",
+    "Validate optional photo/video uploads (<1 MB, MIME check, explicit consent) and bind them to the draft"
+   ],
+   "failure_modes": [
+    "Inspected photo in /api/attachment/inspect is never attached to the actual draft or handoff summary.",
+    "Single accidental \"confirm\" or stale confirmation from before a location edit seals the wrong draft."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C57",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P2",
+   "title": "PostgreSQL + PostGIS Durable Store, Transactional Outbox & Advisory Duplicate Clustering",
+   "summary": "Persists durable case state, authoritative TN ward geometries, same-transaction outbox jobs, and PostGIS spatial/time duplicate clustering for staff review without dropping urgent reports.",
+   "acceptance": [
+    "Connect live application pool to PostgreSQL + PostGIS with reviewed versioned migrations",
+    "Import authoritative Chennai/TN ward polygons and validate spatial containment queries",
+    "Deploy retrying transactional outbox worker and ensure advisory duplicate clusters never auto-drop urgent hazards"
+   ],
+   "failure_modes": [
+    "Init SQL script runs only on empty volume; schema changes later silently fail to apply without migrations.",
+    "Aggressive deduplication suppresses a new live-wire emergency near an older routine streetlight ticket."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C58",
+   "pillar": "Safety, privacy, civic contracts & durable ops",
+   "priority": "P2",
+   "title": "Authenticated HITL Staff Console (RBAC, Whisper, Takeover, Handback) & 3-Tier Scoped Memory",
+   "summary": "Provides an RBAC-secured staff operations UI for live takeover/Whisper steering alongside TTL-governed working, episodic, and profile memory with tested deletion.",
+   "acceptance": [
+    "Integrate real identity provider, role-based access control, and immutable audit logs for staff actions",
+    "Wire live takeover / handback directly to TurnCoordinator.enter_human_handoff() and resume_from_handoff()",
+    "Enforce memory TTLs, consent flags, and verified deletion across DB replicas and backups"
+   ],
+   "failure_modes": [
+    "Unauthenticated or overly permissive staff endpoints expose citizen phone numbers and grievance transcripts.",
+    "Deleted citizen memory persists in episodic summaries or logs after DPDP erasure request."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C59",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P1",
+   "title": "Two-Clock Client Monotonic TTFA (/v1/telemetry/playback, 60s Bound, FIRST_AUDIO_SECONDS)",
+   "summary": "Measures true user-perceived end-of-speech to first playable audio entirely on one client monotonic clock, rejecting negative or >60s intervals and never mixing server wall clocks.",
+   "acceptance": [
+    "Verified: POST /v1/telemetry/playback validates clock_origin and rejects delta < 0 or > 60s",
+    "Verified: /v1/test/turn intentionally returns voice_ttfa_ms: null for injected text tests",
+    "Next gate: wire real browser end_of_speech_ms and audible playback_started_ms events on live WebRTC audio"
+   ],
+   "failure_modes": [
+    "Client emits playback_started_ms on chunk download instead of speaker playback, hiding 150–250ms decode lag.",
+    "Subtracting server time from browser performance.now() produces negative or wildly skewed SLO histograms."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C60",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P1",
+   "title": "Low-Cardinality Prometheus Metrics (Route Templates, unmatched 404) & PII-Free OTel + Shutdown Flush",
+   "summary": "Exposes low-cardinality Prometheus counters/histograms using FastAPI route templates (never raw paths or session IDs), OTLP spans with opaque IDs, and bounded force_flush() on exit.",
+   "acceptance": [
+    "Verified: TraceMiddleware records route.path template and fixed \"unmatched\" label on 404s",
+    "Verified: Both sync stage_timer and async async_stage_timer record duration and error counters",
+    "Verified: FastAPI lifespan hook calls flush_traces(timeout_millis=5000) on shutdown"
+   ],
+   "failure_modes": [
+    "Putting session_id or raw URL paths into Prometheus labels causes memory blowup in production.",
+    "Worker shutdown without force_flush() drops tail spans of failed calls."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C61",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P1",
+   "title": "Headless Multi-Turn WAV/PCM Replay Harness (media.replay, 16kHz + 8kHz, TN Dialects, Barge-Ins)",
+   "summary": "Replays real recorded Tamil/Tanglish WAV fixtures (16kHz + 8kHz narrowband across TN dialects, noise, silence, and barge-ins) through live VAD, StreamingASR, and TurnCoordinator.",
+   "acceptance": [
+    "Verified: media.replay inspects PCM16 WAV fixtures without losing true input sample rate",
+    "Wire media.replay to drive actual Silero VAD, StreamingASR, and TurnCoordinator end-to-end",
+    "Build stratified 25–50 clip replay corpus spanning Chennai, Kongu, Madurai, Nellai, 8kHz phone, and street noise"
+   ],
+   "failure_modes": [
+    "Testing only with clean text turns hides 80% of real acoustic, VAD, and partial-flicker bugs.",
+    "Evaluating only on clean studio 16kHz audio misses severe 8kHz telephony degradation."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C62",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P1",
+   "title": "Stateful Post-Call DB/API Assertions & Audio-Native Metrics (P50/P90/P95/P99, EER, FIR/MIR, Dead-Air)",
+   "summary": "Gates every pipeline change on post-call database/draft state correctness alongside P50/P90/P95/P99 TTFA, Entity Error Rate, False/Missed Interruption Rate, and Dead-Air Ratio.",
+   "acceptance": [
+    "Add golden cases for consent denial/withdrawal, Tower Park Ward 103, location repair, hazard interrupt, and double confirm",
+    "Assert final draft/DB fields and revision bindings rather than trusting transcript text alone",
+    "Report P50/P90/P95/P99 segmented by language, network/TURN, hardware, model, and warm/cold state"
+   ],
+   "failure_modes": [
+    "Transcript looks polite while the backend saved the wrong ward or skipped confirmation.",
+    "Reporting only average latency hides P95/P99 3-second stalls that ruin citizen trust."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C63",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P2",
+   "title": "Blinded Native Tamil Human Listening Reviews (Newsreader Drift, Prosody Seams, Under-30 & 55+ Personas)",
+   "summary": "Pairs automated metrics with regular blinded listening reviews of the worst 5% (P95) calls by native Tamil speakers across both younger Tanglish and 55+ fuller-Tamil personas.",
+   "acceptance": [
+    "Establish a lightweight listening rubric scoring Kodunthamizh naturalness, prosody seams, and interruption feel",
+    "Include at least one under-30 Tanglish speaker and one 55+ fuller-Tamil speaker in every release check",
+    "Promote every verified human-flagged failure into the versioned golden regression suite"
+   ],
+   "failure_modes": [
+    "WER and LLM-as-a-judge pass while real listeners immediately hear stiff Senthamizh or robotic chunk seams.",
+    "Optimizing solely for developer Chennai Tanglish alienates older or non-metro Tamil callers."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C64",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "P1",
+   "title": "3-Tier Auto-Detect Runtime Portability (Offline CPU -> Cloud API -> Local Gemma 4 GPU)",
+   "summary": "Automatically resolves inference and speech adapters across zero-key Offline CPU FSM, optional OpenAI-compatible Cloud API, and local consumer GPU (Gemma 4 E2B Q4_K_M) with clean UI mode visibility.",
+   "acceptance": [
+    "Verify root docker-compose.yml boots 100% CPU-only with zero API keys on a fresh machine",
+    "Confirm automatic fallback from Local GPU -> Cloud API -> Offline Deterministic FSM on timeout/outage",
+    "Surface active runtime tier honestly via /v1/providers and UI engine status badge"
+   ],
+   "failure_modes": [
+    "Hardcoded CUDA or localhost Ollama URL crashes cold-start deployments on CPU-only judge/review machines.",
+    "Cloud API 429/503 error drops the citizen call instead of gracefully degrading to deterministic FSM."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C65",
+   "pillar": "Telemetry, replay verification & Day-2 ops",
+   "priority": "Day-2",
+   "title": "Day-2 Production Ops (Kill Switch/Drain, Concurrency Caps, Failure Clustering, Canary Rollbacks, Health Probes)",
+   "summary": "Protects live civic traffic with an instant kill switch/drain, GPU/WebRTC concurrency caps, span-joined failure clustering, versioned config rollbacks, and synthetic downstream health probes.",
+   "acceptance": [
+    "Add kill switch that drains active sessions cleanly and routes new callers to deterministic fallback / 1913 / 1100",
+    "Enforce max concurrent GPU/WebRTC session limits with polite overflow queueing instead of OOM crashes",
+    "Run scheduled replay drift checks and synthetic health probes on TURN, DB, and authorized civic channels"
+   ],
+   "failure_modes": [
+    "A neighborhood power outage triggers 50 simultaneous calls, OOM-ing the GPU and stalling TTFA to 6+ seconds.",
+    "Silent upstream cloud ASR/LLM model update degrades Tamil accuracy for days before anyone notices."
+   ],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C66",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Post-call case pipeline",
+   "summary": "Durable queue: sealed draft -> enrichment -> dedup -> routing -> submission -> receipt -> citizen notification, with retries and DLQ.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C67",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Statewide jurisdiction resolver",
+   "summary": "GPS/landmark -> district -> local-body type -> ward -> department for all 38 districts, abstaining when unsure.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C68",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Issue-to-department taxonomy",
+   "summary": "Per local-body type, including hazard splits (streetlight vs electricity board, drain vs metro water).",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C69",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Channel adapter framework",
+   "summary": "Email, CM helpline, department WhatsApp, CPGRAMS, partner API; each with a versioned contract, rate limits, receipt parser and status poller.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C70",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Citizen mandate",
+   "summary": "Recorded, revocable consent to file on the citizen's behalf, attached to every submission.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C71",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Back-office console",
+   "summary": "Operator queue: review, approve, fix routing, dispatch, SLA tracking; behind RBAC.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C72",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Status loop",
+   "summary": "Receipt and ticket ingestion, SLA timers, escalation and reopen, SMS/WhatsApp updates to the citizen.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C73",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Cross-citizen clustering",
+   "summary": "Repeat reports of one fault merge into one case with many supporters.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C74",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Telephony channel",
+   "summary": "PSTN calls via SIP/Plivo into the same agent, 8 kHz narrowband.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C75",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P2",
+   "title": "Dialects and border languages",
+   "summary": "Kongu, Madurai, Nellai, Chennai Tamil; Telugu, Kannada, Urdu in border districts.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C76",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Synthetic caller simulator",
+   "summary": "Deterministic replay of cached synthetic caller audio on every PR; live LLM-voiced personas nightly.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C77",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P0",
+   "title": "Feedback studio",
+   "summary": "A flagged turn becomes a golden scenario that every later build must pass.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C78",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Abuse and cost controls",
+   "summary": "Per-number rate limits, spam scoring, cost per call, per-provider budgets.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  },
+  {
+   "id": "C79",
+   "pillar": "Statewide civic operations & feedback loop",
+   "priority": "P1",
+   "title": "Retention and audit",
+   "summary": "DPDP retention windows, deletion on withdrawal, immutable audit log of every outbound submission.",
+   "acceptance": [],
+   "failure_modes": [],
+   "status": "unverified",
+   "tests": []
+  }
+ ]
+}

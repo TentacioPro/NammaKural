@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NammaKural Gap Assessment</title>
+<meta name="description" content="Where voice/grievance-e2e-flow-v1 stands against the 65-concept voice engineering tree map, how to close each gap, and where effort should go.">
+<style>
+:root{
+  --bg:#f7f6f2;--paper:#ffffff;--ink:#17202e;--muted:#5a6577;--line:#e2e0d8;--soft:#efede6;
+  --accent:#2b4fa3;--done:#13795b;--partial:#a3600b;--scaffold:#1f7a95;--gap:#b4372d;
+  --done-bg:#e3f4ec;--partial-bg:#fbf0dc;--scaffold-bg:#e1f1f6;--gap-bg:#f9e4e1;
+  --now:#b4372d;--pilot:#2b4fa3;--later:#6b7280;
+  font:15px/1.55 "Segoe UI","Noto Sans Tamil",system-ui,-apple-system,sans-serif;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151b;--paper:#1a1e26;--ink:#e6e8ee;--muted:#9aa3b2;--line:#2c323d;--soft:#222833;
+  --accent:#8aa8ff;--done:#4fd1a0;--partial:#f0b55a;--scaffold:#5cc8e4;--gap:#ff8577;
+  --done-bg:#163328;--partial-bg:#3a2c14;--scaffold-bg:#14323b;--gap-bg:#3d1c19;
+  --now:#ff8577;--pilot:#8aa8ff;--later:#9aa3b2;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b;--paper:#1a1e26;--ink:#e6e8ee;--muted:#9aa3b2;--line:#2c323d;--soft:#222833;
+  --accent:#8aa8ff;--done:#4fd1a0;--partial:#f0b55a;--scaffold:#5cc8e4;--gap:#ff8577;
+  --done-bg:#163328;--partial-bg:#3a2c14;--scaffold-bg:#14323b;--gap-bg:#3d1c19;
+  --now:#ff8577;--pilot:#8aa8ff;--later:#9aa3b2;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin:40px 0 4px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 10px;max-width:72ch}
+.muted{color:var(--muted)}
+code{font:12.5px/1.4 ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.theme{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+.meta{font-size:13px;color:var(--muted);margin-bottom:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:860px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+.stat{font-size:2rem;font-weight:700;line-height:1}
+.stat small{font-size:.85rem;font-weight:500;color:var(--muted);margin-left:6px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.s-done{color:var(--done);background:var(--done-bg)}.s-partial{color:var(--partial);background:var(--partial-bg)}
+.s-scaffold{color:var(--scaffold);background:var(--scaffold-bg)}.s-gap{color:var(--gap);background:var(--gap-bg)}
+.b-now{color:var(--now);border:1px solid var(--now)}.b-pilot{color:var(--pilot);border:1px solid var(--pilot)}.b-later{color:var(--later);border:1px solid var(--later)}
+.callout{border-left:4px solid var(--accent);background:var(--paper);padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+/* pillar bars */
+.pbar{display:grid;grid-template-columns:minmax(150px,240px) 1fr 44px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pbar:last-child{border-bottom:0}
+.track{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--soft)}
+.track span{display:block;height:100%}
+.track .done{background:var(--done)}.track .partial{background:var(--partial)}.track .scaffold{background:var(--scaffold)}.track .gap{background:var(--gap)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* zones */
+.zone ol{margin:8px 0 0;padding-left:20px}
+.zone li{margin-bottom:8px}
+.zone .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+/* filters + table */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.filters select,.filters input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);min-width:0}
+.filters input{flex:1 1 200px}
+.pillar{margin-top:22px}
+.pillar>h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.concept{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}
+.concept summary{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;list-style:none}
+.concept summary::-webkit-details-marker{display:none}
+.concept summary:hover{background:var(--soft)}
+.concept .num{font-weight:700;color:var(--muted);font-size:13px}
+.concept .ttl{font-weight:600;font-size:14.5px;min-width:0}
+.concept .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.concept .body{padding:2px 14px 14px 58px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:14px}
+@media (max-width:760px){.concept summary{grid-template-columns:28px 1fr}.concept .tags{grid-column:1/-1;justify-content:flex-start}.concept .body{grid-template-columns:1fr;padding-left:14px}}
+.was{font-size:12px;color:var(--muted)}
+.trk{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tbl{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.empty{padding:20px;color:var(--muted)}
+.sketch{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;margin-top:10px}
+@media (max-width:760px){.sketch{grid-template-columns:1fr}}
+.box{border:1.5px dashed var(--line);border-radius:10px;padding:12px;font-size:13.5px}
+.box b{display:block;margin-bottom:4px}
+footer{margin-top:44px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>NammaKural voice engineering: where we stand</h1>
+      <div class="meta">Branch <code>voice/grievance-e2e-flow-v1</code> at <code>cca7c1d</code> · audited 28 Nov 2026 against the 65-concept tree map · checks: pytest 125 passed (Playwright excluded), golden gate 34 of 35</div>
+    </div>
+    <button class="theme" id="theme" type="button">Toggle theme</button>
+  </div>
+
+  <div class="callout">
+    <p><strong>The short version.</strong> NammaKural is two systems. The <strong>live path</strong> runs today: React records a full clip, posts it to <code>/api/stt</code>, then <code>/api/workflow/turn</code> (LangGraph), then <code>/api/tts/stream</code>. The <strong>voice_v1 scaffold</strong> holds most of the advanced turn-taking, tool and storage primitives, but only fakes test it and nothing calls it. Most concepts marked "scaffold" here are in voice_v1. Most "partial" ones are on the live path.</p>
+    <p style="margin:0">With two days left before Round 2 closes, spend nearly all effort on the live path: the citizen call screen, the Ward 103 streetlight flow and a believable live demo. The voice_v1, LiveKit and streaming work is real but belongs to the December pilot.</p>
+  </div>
+
+  <div class="grid g4" id="stats"></div>
+
+  <h2>Coverage by pillar</h2>
+  <p class="muted">Each bar shows the 65 concepts by my verified status, not the auditor's defaults.</p>
+  <div class="card" id="pillarBars"></div>
+  <div class="legend"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--partial)"></i>Partial (on the live path)</span><span><i style="background:var(--scaffold)"></i>Scaffold (interfaces or fakes only)</span><span><i style="background:var(--gap)"></i>Gap</span></div>
+
+  <h2>Where the effort should go</h2>
+  <p class="muted">The 65 concepts split into three time horizons. Each item names the concept numbers it moves.</p>
+  <div class="grid g3">
+    <div class="card zone">
+      <div class="head"><h3>1 · Now, before 30 Nov</h3><span class="pill b-now">Round 2 demo</span></div>
+      <p class="muted">Make one Tamil/Tanglish streetlight call work, look right and be honest.</p>
+      <ol>
+        <li><strong>Revamp the citizen call screen</strong> to match the UI section below. This is the single most visible gap.</li>
+        <li><strong>Close the trust gaps.</strong> Default <code>dpdp_consented</code> to false on the server (#50), hide demo OTP when <code>NK_AUTH_REQUIRED=1</code> (#51), and fix the failing golden case.</li>
+        <li><strong>Make barge-in acoustic.</strong> Keep a lightweight energy monitor running during playback and call <code>stopPlayback(true)</code> above a threshold (#8, #12, #15).</li>
+        <li><strong>Harden the pilot vocabulary.</strong> Add Tower Park and Ward 103 aliases in Tamil script and Tanglish, plus small Tamil number words (#23, #24).</li>
+        <li><strong>Start speaking sooner.</strong> Play the first clause from <code>split_tts_clauses</code> before synthesizing the rest (#48).</li>
+        <li><strong>Test with a real voice.</strong> Run a live Tamil mic walkthrough, then record the 3-minute demo.</li>
+      </ol>
+    </div>
+    <div class="card zone">
+      <div class="head"><h3>2 · Pilot, Dec to finale</h3><span class="pill b-pilot">13 Dec finale</span></div>
+      <p class="muted">Replace the half-duplex HTTP loop with the streaming stack you already scaffolded.</p>
+      <ol>
+        <li><strong>Connect the stack.</strong> Join the browser to LiveKit, run <code>livekit_worker.py</code>, and route turns through <code>VoiceSessionOrchestrator</code> (#1, #16, #17).</li>
+        <li><strong>Switch to streaming ASR.</strong> Use Saaras streaming partials, inject <code>get_dynamic_keyterms</code>, and use per-slot endpointing from <code>turn_policy</code> (#9, #18, #19).</li>
+        <li><strong>Secure the relay.</strong> Replace the static coturn password with HMAC credentials that expire (#2). The current password ships in <code>/api/rtc/config</code>.</li>
+        <li><strong>Make the dialog robust.</strong> Add per-slot retry limits, missing-slot mission state and answer-then-bridge (#29, #31, #33).</li>
+        <li><strong>Measure on audio.</strong> Replay WAV files through the full session and assert time to first audio and dead air (#61, #62).</li>
+      </ol>
+    </div>
+    <div class="card zone">
+      <div class="head"><h3>3 · Later, production</h3><span class="pill b-later">Post-pilot</span></div>
+      <p class="muted">Needed only once real citizens and agencies are involved.</p>
+      <ol>
+        <li><strong>Durable storage.</strong> Postgres with PostGIS, a transactional outbox and duplicate clustering (#57).</li>
+        <li><strong>Staff console.</strong> Takeover and handback with role-based access (#58).</li>
+        <li><strong>Network resilience.</strong> ICE restart, explicit resampling for 8 kHz phone audio, and server-side DSP coordination (#3, #5, #6).</li>
+        <li><strong>Vocabulary flywheel.</strong> An out-of-vocabulary pipeline from open Tamil datasets (#25).</li>
+        <li><strong>Human evaluation.</strong> Blinded listening reviews by native Tamil speakers (#63).</li>
+        <li><strong>Day-2 operations.</strong> Kill switch, concurrency caps and canary rollouts (#65).</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>UI revamp: from the mockup to a real product shape</h2>
+  <p>The mockup (<code>frontend/mockups/nammakural-demo.html</code>) already contains the right concepts: consent, an editable draft with revisions, double confirmation, channel handoff, citizen-reported references, traces, telemetry and agent/tool/workflow labs. The structure is what fails. All 12 views share one sidebar, a "Preview as" role switcher decides who sees what, and the Voice Studio is one tab among twelve. At phone width the nav becomes a sideways-scrolling tab strip. Citizens see an operator workspace, which conflicts with I3 (never show an upfront form wall) and I7 (no bureaucratic portal layouts).</p>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Surface A: Citizen call, one screen, no nav</h3>
+      <p class="muted">Views it replaces: Voice Studio, Grievance draft, Channels, Sign-in, My requests</p>
+      <div class="sketch">
+        <div class="box"><b>Call stage</b>Centered orb with four states: listening, thinking, speaking, interrupted. Live captions in the citizen's script show the latest turn only. A single primary button: Start call, End call. Mute sits beside it.</div>
+        <div class="box"><b>Draft card that fills as they speak</b>Issue, then landmark and ward, then authority. Each field appears only when known and can be tapped to fix it (#27, #28, #40). It shows the revision number.</div>
+        <div class="box"><b>Consent sheet</b>Shown before the mic opens: one sentence in Tamil and English, Agree or Not now. A withdraw control stays in the call menu (#50).</div>
+        <div class="box"><b>Safety interrupt</b>A full-width banner that replaces the draft card when the P0 table fires, with a tap-to-call helpline (#52).</div>
+        <div class="box" style="grid-column:1/-1"><b>Confirm-and-handoff sheet</b>Reads back the issue, place and recipient. Two spoken "உறுதி" turns are shown as two ticks (#56). Then: Open GCC PGRS, Copy fields, WhatsApp 1913. The reference is labeled "reported by you" (#55).</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Surface B: Operator console, behind auth</h3>
+      <p class="muted">Views it replaces: Conversations, Telemetry, Traces, Debug, Agent, Tools, Workflow</p>
+      <div class="sketch">
+        <div class="box"><b>Calls</b>Today's Conversations list. Open one to see the transcript, collected data and outcome, with replay.</div>
+        <div class="box"><b>Turn trace</b>A waterfall per turn: endpoint wait, STT, workflow, first TTS byte, playback (#59, #62).</div>
+        <div class="box"><b>Quality</b>Telemetry percentiles, golden-gate results and interruption rate.</div>
+        <div class="box"><b>Lab</b>Agent, Tools and Workflow merged into one place to try things, kept off citizen routes.</div>
+      </div>
+      <p class="muted" style="margin-top:12px">Route split in <code>App.tsx</code>: <code>/</code> is the citizen call only. Everything else moves under <code>/ops/*</code>, gated by <code>operator_allowed</code>. That removes the role switcher.</p>
+    </div>
+  </div>
+  <div class="tbl" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Mockup view</th><th>Keep?</th><th>Goes to</th><th>Notes</th></tr></thead>
+      <tbody id="uiMap"></tbody>
+    </table>
+  </div>
+
+  <h2>All 65 concepts</h2>
+  <p class="muted">Open a row for evidence and the bridge. "Was" is the auditor HTML's default status. "Path" says where the code lives: the live path, voice_v1, both, or neither.</p>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search title, file or note" aria-label="Search concepts">
+    <select id="fs" aria-label="Status"><option value="all">All statuses</option><option value="done">Done</option><option value="partial">Partial</option><option value="scaffold">Scaffold</option><option value="gap">Gap</option></select>
+    <select id="fb" aria-label="Horizon"><option value="all">All horizons</option><option value="now">Now</option><option value="pilot">Pilot</option><option value="later">Later</option></select>
+    <select id="fp" aria-label="Priority"><option value="all">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>Day-2</option></select>
+  </div>
+  <div id="list"></div>
+
+  <footer>Statuses come from reading the code, running pytest and running <code>analytics/eval_gate.py</code>. No live mic, LiveKit or Docker run was done for this audit. "Done" means implemented and unit-tested, not validated with citizens.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+const PILLARS={p1:'Realtime media transport & audio DSP',p2:'Turn-taking, endpointing & barge-in',p3:'Streaming ASR, vocabulary & Tamil NLU',p4:'Guided dynamic flow & bounded autonomy',p5:'Dynamic tool calling & agency',p6:'Native Tamil speech, LLM fast path & TTS',p7:'Safety, privacy, civic contracts & durable ops',p8:'Telemetry, replay verification & Day-2 ops'};
+// [id,pillar,priority,was,now,path,title,evidence,bridge,horizon]
+const C=[
+[1,'p1','P1','scaffold','scaffold','both','Self-hosted WebRTC media worker (LiveKit + agent worker)','<code>backend/livekit_worker.py</code> has working adapters: <code>SarvamSaarasSTT</code>, <code>NammaKuralLangGraphLLM</code>, <code>NammaKuralBulbulTTS</code> and Silero VAD. <code>/api/livekit/token</code> exists. The frontend has no <code>livekit-client</code>, so no browser ever joins a room.','Add <code>livekit-client</code> to the React app behind a flag. Bring up <code>docker-compose.voice.yml</code> and verify that the worker joins and hangup releases the room. Keep the HTTP path as fallback.','pilot'],
+[2,'p1','P1','gap','gap','live','Hardened coturn relay & short-lived credentials','<code>turnserver.conf</code> uses <code>lt-cred-mech</code> with a static user <code>nammakural:bharat-rtc-demo</code>, and <code>/api/rtc/config</code> serves that password to every browser.','Switch to <code>use-auth-secret</code> with REST/HMAC credentials that expire after about 10 minutes, minted per session. Document <code>TURN_PUBLIC_IP</code> and the relay port range. Test forced relay over 4G.','pilot'],
+[3,'p1','P2','gap','gap','none','ICE restart & Wi-Fi to 4G/5G handoff recovery','No ICE handling anywhere, because the live path is HTTP. <code>session_id</code> lives in sessionStorage, so slots survive a page reload.','After LiveKit is in place, rely on its reconnect and key slots by <code>session_id</code> server-side (already true for <code>SessionStore</code>).','later'],
+[4,'p1','P1','scaffold','scaffold','v1','Timestamped AudioFrame provenance','<code>voice_v1/contracts.py</code> <code>AudioFrame</code> and <code>media/frames.py</code> <code>validate_frame</code> are tested. The live path sends WebM blobs with no frame metadata.','No action until media flows through voice_v1. Then make sequence gaps a counter.','pilot'],
+[5,'p1','P1','gap','scaffold','v1','Explicit decode & resampling (16 kHz mono)','Only a <code>Resampler</code> protocol and <code>resample_frame</code> exist in <code>media/frames.py</code>. There is no implementation (no soxr or scipy). <code>replay.py</code> reads WAV only.','Implement with <code>soxr</code> or PyAV. Carry a narrowband flag for 8 kHz and add a test that rejects relabeling.','later'],
+[6,'p1','P1','gap','partial','live','Adaptive AEC / NS / AGC & duplicate detection','<code>VoiceAgentPage.tsx:644</code> requests <code>echoCancellation</code>, <code>noiseSuppression</code> and <code>autoGainControl</code>. <code>media/capture.py</code> <code>CaptureFeatures</code> models the flags. Nothing forwards them or detects duplicates.','Send <code>track.getSettings()</code> to the server with the turn and log it. Add server-side DSP only once there is one.','later'],
+[7,'p1','P2','scaffold','scaffold','v1','Opt-in comfort noise (-55 dBFS)','<code>capture.comfort_noise_allowed</code> is off by default. No audio generation.','Low value on the half-duplex path. Revisit with LiveKit.','later'],
+[8,'p1','P0','gap','partial','live','Client playback flush on barge-in','<code>stopPlayback(true)</code> aborts the TTS fetch, pauses and rewinds audio, bumps <code>playbackGenRef</code> and logs <code>call.interrupted</code>. It fires on the Barge-in button or a new submitted turn, not on the citizen\'s voice during playback, because capture is half-duplex.','Keep an analyser on the mic while speaking. When RMS stays above threshold for about 250 ms (with AEC on), call <code>stopPlayback(true)</code> and start listening.','now'],
+[9,'p2','P1','scaffold','scaffold','v1','Dynamic per-slot endpointing','<code>turn_policy.endpoint_window_ms(slot_kind)</code> is tested. The live path uses a fixed 850 ms silence (<code>VoiceAgentPage.tsx:737</code>).','Cheap win now: pass the draft\'s awaiting slot to the client and use about 500 ms for yes/no and confirm, 1100 ms for landmarks.','pilot'],
+[10,'p2','P2','scaffold','scaffold','v1','Speaker-paced cadence adaptation','<code>SpeakerCadence</code> uses EMA and is tested. Not used.','After #9.','later'],
+[11,'p2','P1','gap','partial','both','Acoustic VAD (Silero) + semantic turn completion','The live path uses a browser RMS gate, and <code>nlu.classify_semantic_vad</code> handles incomplete fragments (spec 004). The LiveKit worker loads <code>silero.VAD</code>. There is no learned turn detector.','Comes with LiveKit. The semantic layer already exists to reuse.','pilot'],
+[12,'p2','P1','scaffold','scaffold','v1','Pause-and-resume false-interruption window','<code>TurnCoordinator.pause_for_possible_barge_in</code> and <code>resolve_incoming_speech</code> are tested. The live path stops outright.','Pair with #8: lower volume on possible speech, resume if it was a backchannel.','now'],
+[13,'p2','P1','partial','partial','both','Context-aware backchannel classifier','The frontend <code>BACKCHANNEL_RE</code> keeps audio playing. <code>nlu._BACKCHANNEL_SET</code> and <code>turn_policy.classify_backchannel</code> also exist. That is three separate lists.','Make one shared lexicon in the state pack and serve it to the client.','pilot'],
+[14,'p2','P2','gap','scaffold','v1','Agent backchanneling on long speech','<code>turn_policy.should_emit_listening_cue</code> exists. No audio cue is played.','Needs streaming. Skip for now.','later'],
+[15,'p2','P1','partial','partial','both','Explicit stop cue & intent shift','<code>nlu.py:177</code> matches stop, niruthunga and நிறுத்து. <code>turn_policy.is_explicit_stop</code> also exists. On the live path it only takes effect after the clip is transcribed.','Fine for now. Once ASR streams, act on the partial transcript.','pilot'],
+[16,'p2','P1','partial','partial','both','Epoch-tagged cancellation & state guards','The client drops stale results with <code>responseGenRef</code>, <code>playbackGenRef</code> and <code>intakeAbortRef</code>. voice_v1 <code>TurnCoordinator</code> epochs are tested. The server has no turn epoch.','Send a <code>turn_id</code> and epoch with <code>/api/workflow/turn</code> and reject stale slot writes server-side.','pilot'],
+[17,'p2','P0','gap','scaffold','v1','Live async session orchestrator','<code>voice_v1/session.py</code> <code>VoiceSessionOrchestrator.stream_turn</code> cancels ASR, workflow and TTS. It is covered by fake-adapter tests and not wired into <code>backend.main:app</code>.','The core pilot task: make the LiveKit worker drive this orchestrator instead of LiveKit\'s default pipeline.','pilot'],
+[18,'p3','P1','gap','gap','live','Live streaming partial/final ASR','<code>/api/stt</code> posts one whole WebM clip to <code>saaras:v4</code> (<code>mode=codemix</code>). There are no partials.','Use Sarvam streaming in the worker. Keep the batch path as fallback.','pilot'],
+[19,'p3','P1','gap','scaffold','live','Dynamic state-scoped keyterm injection','<code>sarvam_realtime.get_dynamic_keyterms</code> exists but only <code>/api/debug/session</code> uses it. It is not sent to STT.','Pass the keyterms to the Saaras request (prompt or keyterms field) for the active locality. This is a small change.','now'],
+[20,'p3','P1','scaffold','scaffold','v1','Multi-layer transcript provenance','<code>speech/pipeline.py</code> <code>SpeechProvenance</code> (raw, final, normalized, candidate, validated) is tested and unused.','Log the raw and normalized transcripts on the live path first.','pilot'],
+[21,'p3','P1','scaffold','scaffold','v1','Conservative versioned phonetic repair','<code>PhoneticRepairPack.repair</code> checks pack id and version. It has no data and no caller.','Add after collecting real ASR errors from the demo walkthrough.','pilot'],
+[22,'p3','P1','gap','partial','live','Silence & noise hallucination gating','The client drops clips with no speech (<code>heardSpeech</code>) and a 12 s timeout. The server ignores backchannels and short noise (<code>vad.ignored</code>). No ASR confidence is used.','Drop transcripts under N characters or known hallucination strings ("thank you", "subscribe").','now'],
+[23,'p3','P0','partial','partial','live','Dual-script canonical entity graph','<code>state_packs/tn.json</code> has 6 landmarks with aliases, RapidFuzz <code>partial_ratio</code>, and the regex <code>_ISSUE_PATTERNS</code> in <code>nlu.py</code>. Coverage is tiny.','For the demo, make sure Tower Park, Anna Arch and Ward 103 each have Tamil-script, Tanglish and slang aliases. Move issues into the pack.','now'],
+[24,'p3','P1','gap','gap','none','Tamil number words & relative IST dates','Nothing parses onnu, rendu or நேத்து, and no date normalization exists.','Small lookup table for 0 to 10 and nethu, inniki, rendu naal ("since two days"). Feeds the draft\'s "since when" field.','now'],
+[25,'p3','P2','gap','scaffold','live','Hot-reloadable vocabulary packs & OOV flywheel','<code>StatePackRegistry.reload()</code> and JSON packs exist. No out-of-vocabulary pipeline.','Later.','later'],
+[26,'p4','P1','partial','partial','live','Declarative slot-driven workflow graph','<code>agent_workflow.py</code> uses a LangGraph <code>StateGraph</code> (5 nodes). Slot logic and prompts are still Python if/else. voice_v1 has <code>DeclarativeSchema</code>.','Derive required slots from the catalog contract\'s <code>fields</code> instead of hardcoding them.','pilot'],
+[27,'p4','P0','gap','partial','live','Turn-1 over-answering & missing-slot skipping','A golden case shows "Tower Park streetlight eriyala" reaching <code>needs_confirmation</code> in one turn. That case currently fails turn 1 in the gate.','Fix the failing golden case first, then add over-answering cases for each pilot landmark.','now'],
+[28,'p4','P0','gap','partial','live','Dependency-invalidation rollback','"Actually, Anna Arch" switches the destination to <code>cm_cell_1100</code> and sets status to <code>needs_location</code>. The seal is bound to <code>complaint_revision</code>. The rules are implicit.','Write the dependency table (location invalidates ward, agency and confirmation) as data and test each edge.','pilot'],
+[29,'p4','P1','gap','partial','both','One-level digression stack & answer-then-bridge','The live path routes chit-chat to the LLM, and <code>_RESUME_REQUEST</code> handles resuming (spec 013). voice_v1 <code>DigressionStack</code> exists. No explicit bridge back to the missing slot.','Add a "then bridge to the missing slot" rule to the conversational prompt.','pilot'],
+[30,'p4','P2','gap','scaffold','v1','Multi-intent decomposition','<code>build_grievance_draft</code> picks one destination. voice_v1 <code>IntentDecomposer</code> exists.','Out of scope for the pilot. Stated as a non-goal.','later'],
+[31,'p4','P1','gap','gap','none','Per-slot retry circuit breaker & loop detection','No per-slot attempt counter. Commit 2a45188 fixed one repeat loop by hand.','Count asks per slot in the session. After 2 failed tries, offer GPS, typing or the 1913 helpline.','pilot'],
+[32,'p4','P1','gap','partial','live','State-scoped tool visibility','<code>_run_llm_tool_loop</code> exposes only <code>lookup_landmark_and_ward</code>, <code>check_ward_cooldown</code> and <code>update_complaint_slot</code>. <code>seal_complaint</code> is never visible to the LLM, so it stays under code control. The filter is static rather than by state.','Good enough for the pilot.','later'],
+[33,'p4','P1','gap','partial','live','Compact mission-state injection','<code>_generate_natural_reply</code> sends <code>fsm_state</code> and <code>slots</code>. No <code>missing_slots</code>, <code>active_goal</code> or <code>recent_openers</code>.','Add the three fields. This also fixes repetitive openers (#44).','pilot'],
+[34,'p5','P1','scaffold','scaffold','v1','Blocking vs non-blocking tool registry','<code>orchestration/core.py</code> <code>ToolRegistry</code>, <code>ActionKind</code> and <code>ToolSchedule</code> are tested.','Adopt when the live tools move into voice_v1.','pilot'],
+[35,'p5','P2','scaffold','scaffold','v1','Async response scheduling (silent, when idle, interrupt)','<code>ToolSchedule</code> and <code>ProgressNarrator.should_narrate</code> are tested.','Later.','later'],
+[36,'p5','P2','scaffold','scaffold','v1','Speculative read-only prefetch','<code>PrefetchPolicy.may_prefetch</code> is tested.','Needs streaming partials (#18).','later'],
+[37,'p5','P2','scaffold','scaffold','v1','Parallel multi-tool aggregation','<code>Aggregator.combine</code> drops stale epochs and is tested.','Later.','later'],
+[38,'p5','P1','partial','partial','both','Active-call dedup & idempotency keys','The live path has <code>SessionStore.consume_once</code>, a 24-hour cooldown and a revision-bound seal. voice_v1 has <code>IdempotencyLedger</code> and <code>CaseLifecycle</code> keys.','Fine for the pilot.','later'],
+[39,'p5','P1','gap','scaffold','v1','Progressive tool narration (over 500 ms only)','<code>ProgressNarrator.message</code> exists. The live path says nothing while the workflow runs. The orb shows "thinking".','On the live path, if the workflow takes over 700 ms, play a cached Tamil line such as "ஒரு நிமிஷம், வார்டு பார்க்கிறேன்".','pilot'],
+[40,'p5','P1','gap','partial','live','Mid-flight slot patching (popup, GPS, edit) with revision bump','<code>PATCH /api/workflow/draft</code> with <code>revision</code>, <code>/api/location/reverse</code> and attachment inspection all bump or check the revision. Patches cannot land while a turn is generating.','Fine for the pilot. Show the revision on the draft card.','now'],
+[41,'p5','P1','scaffold','scaffold','v1','Epoch-gated stale tool result dropping','<code>TurnCoordinator.complete_tool(epoch)</code> and <code>Watchdog</code> are tested.','Comes with #17.','pilot'],
+[42,'p6','P1','gap','partial','live','Non-thinking fast path & prefix caching','<code>llm_bridge.py:135</code> sets <code>reasoning_effort="none"</code> and logs <code>cached_tokens</code>. The prompt is not built for a byte-exact stable prefix.','Move the system prompt and tool schemas into a constant prefix, with the dynamic state last.','pilot'],
+[43,'p6','P0','partial','partial','live','Two-register split (spoken vs formal petition)','The GCC draft has editable <code>narrative</code> and <code>narrative_ta</code> fields (spec 012). It is not clear whether the petition text is generated in formal register.','Add one deterministic formal Tamil template per pilot issue for the petition, separate from what is spoken.','now'],
+[44,'p6','P1','partial','partial','live','Cultural politeness, empathy & anti-repetition','The persona prompt asks for -ங்க forms. Openers are not tracked.','Covered by #33.','pilot'],
+[45,'p6','P1','partial','partial','live','Seamless Tanglish mirroring (no language toggle)','A Tanglish default persona exists, and the old index.html had a 3-way toggle. Mirroring the citizen\'s script per turn is prompt-only.','Detect the script per turn and pass a <code>reply_script</code> hint.','pilot'],
+[46,'p6','P0','partial','partial','live','display_text vs Tamil Unicode tts_text split','<code>_parse_bilingual_json</code> and <code>speech_fields</code> produce a separate spoken Tamil text (commit a72d150). Fixed prompts are hand-written in Tamil. No native-speaker listening check.','Listen to the 10 most frequent prompts during the demo walkthrough and fix the ones that sound wrong.','now'],
+[47,'p6','P1','scaffold','partial','both','Provider-independent speech normalizer','The live path has <code>tts_service._normalize_tamil_tts</code> and ID spacing. voice_v1 <code>normalize_tts_text</code> and <code>strip_markup</code> are separate.','Merge into one module later.','later'],
+[48,'p6','P1','gap','partial','live','First-chunk streaming TTS','<code>/api/tts/stream</code> streams Bulbul v3 MP3, and <code>tts.sarvam_stream_ttfb</code> is logged. TTS starts only after the full workflow reply. <code>split_tts_clauses</code> output is not used for early playback.','Synthesize and play clause 1 first, queue the rest. Cuts perceived delay without streaming the LLM.','now'],
+[49,'p6','P1','scaffold','scaffold','both','Slower pace for critical readbacks','<code>build_speech_output(critical_readback=True)</code> uses rate 0.75 in voice_v1. The live path only spaces out reference IDs.','Lower Bulbul <code>pace</code> for the confirmation readback turn.','pilot'],
+[50,'p7','P0','gap','partial','live','Explicit opt-in consent & withdrawal','The UI now starts with <code>consentGranted=false</code>. A golden case covers opt-in and withdrawal. <code>WorkflowTurnRequest.dpdp_consented</code> still defaults to <code>True</code> (<code>main.py:431</code>).','Default it to <code>False</code> and rely on the stored <code>consent:{sid}</code>. One-line fix plus a test.','now'],
+[51,'p7','P0','partial','partial','live','Honest phone-possession OTP','<code>citizen_accounts.py</code> supports provider SMS, <code>NK_AUTH_REQUIRED</code> fails closed, and the docs say it is not Aadhaar. The local demo OTP path still exists.','Hide demo OTP when auth is required, and label it "demo code" everywhere else.','now'],
+[52,'p7','P0','partial','partial','live','Global safety & emergency interrupts','The deterministic <code>life_safety_helpline</code> and the <code>ELECTRICAL_SAFETY</code> state (golden "live wire is sparking") work. No async semantic hazard classifier.','Fine for the demo. Show it as a banner in the UI.','now'],
+[53,'p7','P0','partial','partial','live','Pre-LLM privacy firewall','<code>scrub_pii_and_aadhaar</code> catches 12-digit Verhoeff numbers and phone numbers before the LLM. <code>logger</code> scrubs logs. Spoken Tamil digit sequences are not caught.','Pairs with #24: normalize spoken digits first, then scrub.','pilot'],
+[54,'p7','P0','gap','partial','live','Versioned official channel contracts','<code>tn_public_catalog.json</code> <code>gcc_pgrs.contract.version = gcc-pgrs-2026-11-28</code> has a 4-step field list. Unknowns are explicit (<code>required: null</code>, <code>server_validation_verified: false</code>). Only GCC is contracted.','Good for the pilot. Show the unknowns on the handoff sheet.','now'],
+[55,'p7','P0','partial','partial','both','Honest case lifecycle','The live path tracks draft status and <code>reported_by_citizen</code> references. voice_v1 <code>CaseLifecycle</code> (create, confirm, queue, verified receipt) is scaffold only.','Use the lifecycle words consistently in the UI.','now'],
+[56,'p7','P1','partial','done','live','Revision-bound voice double confirmation & attachments','<code>/api/hitl/seal</code> binds to revision, ward and issue and needs two distinct turns. <code>/api/attachment/inspect?revision=</code> enforces under 1 MB and links to the draft. Spec 012 tests pass.','Verify with real Tamil "உறுதி" through the mic.','now'],
+[57,'p7','P2','scaffold','scaffold','v1','Postgres + PostGIS store & outbox','<code>ops/sql/voice_v1_init.sql</code> and <code>storage/domain.py</code> (<code>OutboxStore</code>, duplicate candidates) exist. Runtime uses Redis or memory and SQLite.','Later.','later'],
+[58,'p7','P2','gap','partial','live','Authenticated staff console','Operator-only <code>/debug</code>, <code>/traces</code>, <code>/telemetry</code> and <code>/conversations</code> are gated by <code>operator_allowed</code>. They are read-only: no takeover, whisper or handback.','Restructure as Surface B now. Takeover comes later.','later'],
+[59,'p8','P1','done','done','v1','Two-clock client TTFA','<code>/v1/telemetry/playback</code> in voice_v1 is tested. The live path records an estimated <code>speech_to_playback_ms</code>.','Show the live-path number honestly labeled as an estimate.','pilot'],
+[60,'p8','P1','done','done','v1','Low-cardinality Prometheus & PII-free OTel','<code>voice_v1/app.py</code> <code>TraceMiddleware</code> and <code>observability.py</code> are tested. The main app exports OTLP to Phoenix (:6006) but has no Prometheus.','Fine.','later'],
+[61,'p8','P1','partial','partial','v1','Headless WAV/PCM replay harness','<code>media/replay.py</code> <code>iter_wav_frames</code> and <code>inspect_wav</code> work on single files. No multi-turn session replay.','Record 5 demo-walkthrough WAVs (synthetic, no PII) and replay them through <code>/api/stt</code> and the workflow in CI.','pilot'],
+[62,'p8','P1','gap','partial','live','Stateful post-call assertions & audio metrics','The golden gate replays multi-turn sessions and asserts <code>grievance_draft.*</code> (34 of 35 pass). No audio metrics (percentiles, dead air, false interruptions).','Extend after #61.','pilot'],
+[63,'p8','P2','gap','gap','none','Blinded native Tamil listening reviews','None.','Ask 3 or 4 Tamil speakers (under 30 and over 55) to rate the demo audio. Cheap and convincing for judges.','later'],
+[64,'p8','P1','partial','partial','live','Three-tier runtime portability','<code>llm_bridge.chat_backends</code>: offline fixed rules, then Sarvam cloud, then local Gemma-4 through Unsloth or Ollama. <code>/api/health</code> reports <code>engine_mode</code>.','Fine.','later'],
+[65,'p8','Day-2','gap','scaffold','v1','Day-2 production ops','voice_v1 has <code>/healthz</code> and <code>/readyz</code>, and the LiveKit and Prometheus configs. No kill switch, caps or canary.','Later.','later']
+];
+const UI=[
+['Voice Studio','Yes, rebuilt','A · Call stage','Becomes the whole citizen screen, not a tab.'],
+['Grievance draft','Yes, merged','A · Draft card + confirm sheet','Fills progressively instead of a separate form page.'],
+['Channels','Partly','A · Handoff sheet','Show only the channel for this draft, not a directory.'],
+['Sign-in','Yes','A · Inline step','Asked only when saving or confirming, never before speaking.'],
+['My requests','Yes','A · History drawer','Small drawer off the call screen.'],
+['Conversations','Yes','B · Calls','The strongest mockup view. Keep its filters and replay.'],
+['Traces','Yes','B · Turn trace','Use the latency waterfall.'],
+['Telemetry','Yes','B · Quality','Combine with golden-gate results.'],
+['Debug','Merge','B · Lab','Make it a tab of the Lab.'],
+['Agent / Tools / Workflow','Merge','B · Lab','Three views become one playground.'],
+['"Preview as" role switcher','Remove','None','Routing and auth decide the surface.']
+];
+const $=id=>document.getElementById(id);
+const label={done:'Done',partial:'Partial',scaffold:'Scaffold',gap:'Gap'};
+const hz={now:'Now',pilot:'Pilot',later:'Later'};
+const pathL={live:'live path',v1:'voice_v1',both:'live path + voice_v1',none:'neither'};
+const order=['done','partial','scaffold','gap'];
+const count=arr=>order.reduce((o,s)=>(o[s]=arr.filter(c=>c[4]===s).length,o),{});
+// stats
+const all=count(C);
+const now=C.filter(c=>c[9]==='now').length;
+const p0=C.filter(c=>c[2]==='P0');
+$('stats').innerHTML=[
+ ['Done',all.done,'of 65'],
+ ['Partial',all.partial,'mostly live path'],
+ ['Scaffold',all.scaffold,'mostly voice_v1'],
+ ['Gap',all.gap,'nothing in code']
+].map(([l,v,s],i)=>`<div class="card"><div class="lbl">${l}</div><div class="stat" style="color:var(--${order[i]})">${v}<small>${s}</small></div></div>`).join('')+
+`<div class="card" style="grid-column:1/-1"><div class="lbl">Delta vs auditor defaults</div><p style="margin:0">${C.filter(c=>order.indexOf(c[4])<order.indexOf(c[3])).length} concepts are further along than the auditor HTML assumed (for example #50 consent, #54 GCC contract, #56 double confirm). ${C.filter(c=>order.indexOf(c[4])>order.indexOf(c[3])).length} are behind it. ${p0.length} concepts are P0. Of those, ${p0.filter(c=>c[4]==='gap').length} are still gaps and ${p0.filter(c=>c[4]==='partial').length} are partial. ${now} concepts are worth touching before 30 Nov.</p></div>`;
+// pillar bars
+$('pillarBars').innerHTML=Object.entries(PILLARS).map(([k,n],i)=>{
+ const cs=C.filter(c=>c[1]===k),ct=count(cs),t=cs.length;
+ return `<div class="pbar"><span>${i+1}. ${n}</span><div class="track" role="img" aria-label="${order.map(s=>ct[s]+' '+label[s]).join(', ')}">${order.map(s=>ct[s]?`<span class="${s}" style="width:${ct[s]/t*100}%" title="${label[s]}: ${ct[s]}"></span>`:'').join('')}</div><span class="muted" style="text-align:right">${t}</span></div>`;
+}).join('');
+// UI map
+$('uiMap').innerHTML=UI.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+// list
+function render(){
+ const q=$('q').value.toLowerCase().trim(),fs=$('fs').value,fb=$('fb').value,fp=$('fp').value;
+ const rows=C.filter(c=>(fs==='all'||c[4]===fs)&&(fb==='all'||c[9]===fb)&&(fp==='all'||c[2]===fp)&&(!q||(c[0]+' '+c[6]+' '+c[7]+' '+c[8]).toLowerCase().includes(q)));
+ if(!rows.length){$('list').innerHTML='<div class="empty card">No concepts match these filters.</div>';return}
+ $('list').innerHTML=Object.entries(PILLARS).map(([k,n],i)=>{
+  const cs=rows.filter(c=>c[1]===k); if(!cs.length) return '';
+  return `<section class="pillar"><h3>${i+1}. ${n} <span class="muted" style="font-weight:400;font-size:13px">${cs.length} shown</span></h3>${cs.map(c=>`
+  <details class="concept"><summary><span class="num">#${c[0]}</span><span class="ttl">${c[6]}<br><span class="trk">${c[2]} · ${pathL[c[5]]}${c[3]!==c[4]?` · <span class="was">was ${label[c[3]]}</span>`:''}</span></span>
+  <span class="tags"><span class="pill s-${c[4]}">${label[c[4]]}</span><span class="pill b-${c[9]}">${hz[c[9]]}</span></span></summary>
+  <div class="body"><div><div class="lbl">Where we stand</div>${c[7]}</div><div><div class="lbl">Bridge the gap</div>${c[8]}</div></div></details>`).join('')}</section>`;
+ }).join('');
+}
+['q','fs','fb','fp'].forEach(id=>$(id).addEventListener('input',render));
+render();
+// theme
+$('theme').addEventListener('click',()=>{
+ const r=document.documentElement,cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+ r.setAttribute('data-theme',cur==='dark'?'light':'dark');
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NammaKural Revamp Preview</title>
+<meta name="description" content="Clickable preview of every revamped NammaKural screen, citizen app and operator console, with dummy data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Tamil:wdth,wght@75..125,500..800&family=Mukta+Malar:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Theme "Theru" — tokens first (OKLCH). Light default, designed dark.
+   ============================================================ */
+:root{
+  --font-display:"Anek Tamil","Noto Sans Tamil",system-ui,sans-serif;
+  --font-body:"Mukta Malar","Noto Sans Tamil",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  /* type scale 1.25, base 16 */
+  --t-xs:.8rem; --t-sm:.9rem; --t-md:1rem; --t-lg:1.25rem; --t-xl:1.5625rem; --t-2xl:1.953rem; --t-3xl:2.441rem;
+  /* spacing base 4 */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  --r-ctl:6px; --r-panel:12px;
+  /* motion */
+  --d1:120ms; --d2:200ms; --d3:320ms;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-sheet:cubic-bezier(.32,.72,0,1);
+  /* palette */
+  --bg:oklch(.975 .004 165); --surface:oklch(.995 .002 165); --raised:oklch(.955 .006 165);
+  --fg:oklch(.24 .02 170); --muted:oklch(.47 .02 170); --line:oklch(.87 .012 170); --line-strong:oklch(.74 .015 170);
+  --accent:oklch(.45 .1 168); --accent-fg:oklch(.985 .01 168); --accent-soft:oklch(.93 .035 168);
+  --stamp:oklch(.84 .15 84); --stamp-fg:oklch(.27 .05 70);
+  --warn:oklch(.55 .13 62); --warn-soft:oklch(.95 .04 80);
+  --danger:oklch(.5 .18 27); --danger-fg:oklch(.985 .01 27); --danger-soft:oklch(.95 .03 27);
+  --focus:oklch(.55 .14 230);
+  --accent-soft-fg:oklch(.3 .07 168); --warn-soft-fg:oklch(.34 .08 62); --danger-soft-fg:oklch(.37 .12 27);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:oklch(.18 .012 170); --surface:oklch(.22 .014 170); --raised:oklch(.26 .016 170);
+  --fg:oklch(.93 .01 170); --muted:oklch(.72 .015 170); --line:oklch(.33 .015 170); --line-strong:oklch(.45 .02 170);
+  --accent:oklch(.74 .11 168); --accent-fg:oklch(.2 .03 168); --accent-soft:oklch(.3 .05 168);
+  --stamp:oklch(.8 .13 84); --stamp-fg:oklch(.22 .04 70);
+  --warn:oklch(.78 .12 75); --warn-soft:oklch(.3 .05 75);
+  --danger:oklch(.7 .15 27); --danger-fg:oklch(.18 .03 27); --danger-soft:oklch(.3 .07 27);
+  --focus:oklch(.75 .12 230); --accent-soft-fg:oklch(.92 .05 168); --warn-soft-fg:oklch(.92 .06 82); --danger-soft-fg:oklch(.92 .05 27); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:oklch(.18 .012 170); --surface:oklch(.22 .014 170); --raised:oklch(.26 .016 170);
+  --fg:oklch(.93 .01 170); --muted:oklch(.72 .015 170); --line:oklch(.33 .015 170); --line-strong:oklch(.45 .02 170);
+  --accent:oklch(.74 .11 168); --accent-fg:oklch(.2 .03 168); --accent-soft:oklch(.3 .05 168);
+  --stamp:oklch(.8 .13 84); --stamp-fg:oklch(.22 .04 70);
+  --warn:oklch(.78 .12 75); --warn-soft:oklch(.3 .05 75);
+  --danger:oklch(.7 .15 27); --danger-fg:oklch(.18 .03 27); --danger-soft:oklch(.3 .07 27);
+  --focus:oklch(.75 .12 230); --accent-soft-fg:oklch(.92 .05 168); --warn-soft-fg:oklch(.92 .06 82); --danger-soft-fg:oklch(.92 .05 27); color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 var(--t-md)/1.6 var(--font-body);min-width:0}
+h1,h2,h3,h4{font-family:var(--font-display);font-stretch:92%;line-height:1.15;margin:0;letter-spacing:-.005em}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-ctl)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- buttons (ranked by importance) ---------- */
+.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border-radius:var(--r-ctl);border:1px solid var(--line-strong);background:var(--surface);font-weight:600;font-size:var(--t-sm);transition:transform var(--d1) var(--ease-out),background-color var(--d2) var(--ease-out)}
+.btn:hover{background:var(--raised)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary:hover{background:color-mix(in oklch,var(--accent),var(--fg) 12%)}
+.btn.danger{background:var(--danger);color:var(--danger-fg);border-color:var(--danger)}
+.btn.quiet{border-color:transparent;background:transparent}
+.btn.quiet:hover{background:var(--raised)}
+.btn.big{min-height:56px;font-size:var(--t-md);padding:0 var(--s5)}
+.btn.block{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 var(--s3);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);font-size:var(--t-sm);font-weight:500}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-soft-fg)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:var(--t-xs);font-weight:600;white-space:nowrap;border:1px solid transparent}
+.tag.ok{background:var(--accent-soft);color:var(--accent-soft-fg);border-color:color-mix(in oklch,var(--accent),transparent 50%)}
+.tag.warn{background:var(--warn-soft);color:var(--warn-soft-fg);border-color:color-mix(in oklch,var(--warn),transparent 40%)}
+.tag.bad{background:var(--danger-soft);color:var(--danger-soft-fg);border-color:color-mix(in oklch,var(--danger),transparent 40%)}
+.tag.plain{background:var(--raised);color:var(--muted);border-color:var(--line)}
+
+/* ============================================================
+   Preview viewer shell (not part of the product)
+   ============================================================ */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:var(--s2);font-family:var(--font-display);font-weight:700;font-size:var(--t-lg)}
+.brand .ta{font-family:var(--font-body);font-weight:500;font-size:var(--t-sm);color:var(--muted)}
+.mark{width:28px;height:28px;border-radius:var(--r-ctl);background:var(--accent);display:grid;place-items:center;color:var(--accent-fg)}
+.mark svg{width:18px;height:18px}
+.bar .spacer{flex:1}
+.bar .note{font-size:var(--t-xs);color:var(--muted)}
+.viewer{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 57px)}
+.index{border-right:1px solid var(--line);padding:var(--s4) var(--s3);position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto}
+.index h2{font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:var(--font-body);font-weight:600;margin:var(--s4) var(--s2) var(--s2)}
+.index h2:first-child{margin-top:0}
+.index a{display:flex;gap:var(--s2);align-items:baseline;padding:7px var(--s2);border-radius:var(--r-ctl);color:var(--fg);text-decoration:none;font-size:var(--t-sm)}
+.index a .n{font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted);width:22px;flex:none}
+.index a:hover{background:var(--raised)}
+.index a[aria-current="page"]{background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:600}
+.index a[aria-current="page"] .n{color:inherit}
+.picker{display:none}
+.stage{padding:var(--s6) var(--s6) var(--s8);min-width:0}
+.screen{display:none}
+.screen.on{display:block;animation:enter var(--d3) var(--ease-out)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sh{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s5)}
+.sh h1{font-size:var(--t-2xl)}
+.sh .why{max-width:62ch;color:var(--muted);font-size:var(--t-sm);margin-top:var(--s2)}
+.sh .concepts{display:flex;gap:6px;flex-wrap:wrap}
+.split-preview{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s6);align-items:start}
+.notes{max-width:52ch;font-size:var(--t-sm)}
+.notes h2{font-size:var(--t-md);margin:0 0 var(--s2)}
+.notes ul{margin:0 0 var(--s4);padding-left:1.1em}
+.notes li{margin-bottom:6px}
+.split-preview.two{grid-template-columns:auto auto minmax(0,1fr)}
+@media (max-width:1100px){.split-preview,.split-preview.two{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .viewer{grid-template-columns:1fr}
+  .index{display:none}
+  .picker{display:block;padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+  .picker select{width:100%;min-height:44px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);padding:0 var(--s3)}
+  .stage{padding:var(--s5) var(--s4) var(--s7)}
+  .bar .note{display:none}
+}
+
+/* ============================================================
+   Citizen app — phone frame
+   ============================================================ */
+.phone{width:390px;max-width:100%;height:780px;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;position:relative}
+@media (max-width:440px){.phone{height:auto;min-height:720px;border-radius:var(--r-panel)}}
+.ph-top{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
+.ph-top .title{font-family:var(--font-display);font-weight:700;font-size:var(--t-lg)}
+.ph-top .spacer{flex:1}
+.ph-body{flex:1;overflow:auto;padding:var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+.ph-dock{border-top:1px solid var(--line);padding:var(--s3) var(--s4);display:flex;gap:var(--s2);align-items:center;background:var(--surface)}
+.lang{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;font-size:var(--t-xs);font-weight:600}
+.lang span{padding:4px 10px}
+.lang .on{background:var(--fg);color:var(--bg)}
+.ta-lead{font-family:var(--font-display);font-size:var(--t-xl);font-weight:700;line-height:1.25}
+.en-sub{color:var(--muted);font-size:var(--t-sm)}
+
+/* voice ring (functional state control, not decoration) */
+.voice{display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:var(--s3) 0}
+.ring{width:148px;height:148px;border-radius:50%;border:2px solid var(--line-strong);display:grid;place-items:center;position:relative;background:var(--surface)}
+.ring .core{width:104px;height:104px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;border:0}
+.ring .core svg{width:36px;height:36px}
+.ring[data-state="listening"]{border-color:var(--accent)}
+.ring[data-state="thinking"] .core{background:var(--warn);color:oklch(.2 .03 70)}
+.ring[data-state="speaking"] .core{background:var(--fg);color:var(--bg)}
+.meter{display:flex;gap:4px;align-items:center;height:28px}
+.meter i{display:block;width:4px;height:100%;border-radius:2px;background:var(--accent);transform-origin:center;transform:scaleY(.2)}
+.listening .meter i{animation:lvl 900ms var(--ease-out) infinite alternate}
+.meter i:nth-child(2){animation-delay:-200ms}.meter i:nth-child(3){animation-delay:-450ms}.meter i:nth-child(4){animation-delay:-120ms}.meter i:nth-child(5){animation-delay:-600ms}.meter i:nth-child(6){animation-delay:-330ms}.meter i:nth-child(7){animation-delay:-50ms}
+@keyframes lvl{to{transform:scaleY(1)}}
+.state-label{font-weight:600}
+.state-label .ta{font-family:var(--font-display);font-size:var(--t-lg);display:block;text-align:center}
+.state-label .en{font-size:var(--t-xs);color:var(--muted);display:block;text-align:center}
+
+.caption{border-left:0;padding:var(--s3);border-radius:var(--r-ctl);background:var(--raised);font-size:var(--t-md)}
+.caption .who{font-size:var(--t-xs);font-weight:600;color:var(--muted);display:block;margin-bottom:2px}
+.caption.agent{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.caption.agent .who{color:inherit;opacity:.8}
+
+/* signature: the petition slip */
+.slip{border:1px solid var(--line-strong);border-top:2px dashed var(--line-strong);border-radius:0 0 var(--r-panel) var(--r-panel);background:var(--surface);padding:var(--s4);position:relative}
+.slip .slip-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);margin-bottom:var(--s2)}
+.slip .slip-head h2{font-size:var(--t-md)}
+.slip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px var(--s3);font-size:var(--t-sm)}
+.slip dt{color:var(--muted)}
+.slip dd{margin:0;font-weight:600}
+.slip dd.pending{color:var(--muted);font-weight:400;font-style:italic}
+.slip .row-new{animation:ink var(--d3) var(--ease-out)}
+@keyframes ink{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.stamp{display:inline-flex;align-items:center;gap:4px;background:var(--stamp);color:var(--stamp-fg);font-family:var(--font-mono);font-size:var(--t-xs);font-weight:500;padding:2px 8px;border-radius:var(--r-ctl);transform:rotate(-2deg)}
+.ticks{display:flex;gap:var(--s2);align-items:center}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);display:grid;place-items:center}
+.tick.done{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tick svg{width:16px;height:16px}
+
+.sheet{border-top:1px solid var(--line-strong);background:var(--surface);padding:var(--s5) var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.sheet h2{font-size:var(--t-xl)}
+.dim{position:absolute;inset:0;background:color-mix(in oklch,var(--fg),transparent 70%);display:flex;flex-direction:column;justify-content:flex-end}
+.alert{background:var(--danger);color:var(--danger-fg);padding:var(--s5) var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.alert h2{font-size:var(--t-2xl)}
+.alert .btn{background:var(--danger-fg);color:var(--danger);border-color:var(--danger-fg)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.timeline li{display:grid;grid-template-columns:24px 1fr;gap:var(--s3);padding-bottom:var(--s4);position:relative}
+.timeline li::before{content:"";position:absolute;left:11px;top:22px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.timeline .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);display:grid;place-items:center}
+.timeline .dot.done{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.timeline .dot.now{border-color:var(--accent)}
+.timeline .dot svg{width:14px;height:14px}
+.timeline b{display:block}
+.timeline small{color:var(--muted)}
+.list-item{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0}
+.list-item .grow{flex:1;min-width:0}
+.otp{display:flex;gap:var(--s2)}
+.otp input{width:44px;height:52px;text-align:center;font-family:var(--font-mono);font-size:var(--t-xl);border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:var(--t-sm);font-weight:600}
+.field input,.field textarea,.field select{border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:10px var(--s3);background:var(--surface);min-height:44px}
+.hint{font-size:var(--t-xs);color:var(--muted)}
+
+/* ============================================================
+   Operator console — desktop frame
+   ============================================================ */
+.desk{border:1px solid var(--line-strong);border-radius:var(--r-panel);background:var(--surface);overflow:hidden;display:grid;grid-template-columns:200px minmax(0,1fr);min-height:640px}
+.side{border-right:1px solid var(--line);padding:var(--s3);display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.side .who{display:flex;gap:var(--s2);align-items:center;padding:var(--s2);margin-bottom:var(--s3);font-size:var(--t-sm)}
+.side .who .av{width:28px;height:28px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-weight:700;font-size:var(--t-xs)}
+.side button{display:flex;align-items:center;gap:var(--s2);border:0;background:transparent;text-align:left;padding:8px var(--s2);border-radius:var(--r-ctl);font-size:var(--t-sm);min-height:36px}
+.side button:hover{background:var(--raised)}
+.side button[aria-current="page"]{background:var(--surface);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.side .count{margin-left:auto;font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted)}
+.side .foot{margin-top:auto;font-size:var(--t-xs);color:var(--muted);padding:var(--s2)}
+.main{padding:var(--s5);min-width:0;display:flex;flex-direction:column;gap:var(--s5)}
+.main-head{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between}
+.main-head h2{font-size:var(--t-xl)}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.search{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:0 var(--s3);min-height:40px;background:var(--surface);min-width:0}
+.search input{border:0;background:transparent;outline:0;min-width:0;width:200px}
+.tbl-wrap{border:1px solid var(--line);border-radius:var(--r-panel);overflow-x:auto;padding:var(--s1) var(--s2)}
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.05em;padding:10px var(--s3);border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
+td{padding:10px var(--s3);border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--bg)}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--s5)}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
+.panel{border:1px solid var(--line);border-radius:var(--r-panel);padding:var(--s4);min-width:0}
+.panel h2{font-size:var(--t-md);margin-bottom:var(--s3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px var(--s4);font-size:var(--t-sm);margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.turn{display:grid;grid-template-columns:64px 1fr auto;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--t-sm);align-items:start}
+.turn:last-child{border-bottom:0}
+.turn .t{font-family:var(--font-mono);font-size:var(--t-xs);color:var(--muted);padding-top:2px}
+.turn .spk{font-size:var(--t-xs);font-weight:600;color:var(--muted);display:block}
+.turn.flagged .t,.turn.flagged .spk,.turn.flagged .hint{color:inherit}
+.turn.flagged{color:var(--warn-soft-fg);background:var(--warn-soft);margin:0 calc(-1 * var(--s3));padding-left:var(--s3);padding-right:var(--s3);border-radius:var(--r-ctl)}
+.metric{display:flex;flex-direction:column;gap:2px}
+.metric .v{font-family:var(--font-mono);font-size:var(--t-xl);font-weight:500}
+.metric .l{font-size:var(--t-xs);color:var(--muted)}
+.waterfall{display:flex;flex-direction:column;gap:6px;font-size:var(--t-xs)}
+.wf{display:grid;grid-template-columns:120px 1fr 64px;gap:var(--s2);align-items:center}
+.wf .track{height:12px;background:var(--bg);border-radius:3px;position:relative;overflow:hidden}
+.wf .seg{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.wf .seg.w{background:var(--warn)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:var(--s2);border-bottom:1px solid var(--line)}
+.bars span{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-width:6px}
+.bars span.over{background:var(--warn)}
+.bar-labels{display:flex;justify-content:space-between;font-size:var(--t-xs);color:var(--muted);margin-top:4px}
+.cov{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;min-width:80px}
+.cov i{display:block;height:100%;background:var(--accent)}
+.code{font-family:var(--font-mono);font-size:var(--t-xs);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s3);white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.switch{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-sm)}
+.switch .sw{width:40px;height:24px;border-radius:999px;background:var(--line-strong);position:relative;border:0;padding:0}
+.switch .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform var(--d2) var(--ease-out)}
+.switch .sw[aria-checked="true"]{background:var(--accent)}
+.switch .sw[aria-checked="true"]::after{transform:translateX(16px)}
+@media (max-width:1000px){.cols{grid-template-columns:1fr}.cols3{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .desk{grid-template-columns:1fr}
+  .side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:var(--s2)}
+  .side .who,.side .foot{display:none}
+  .side button{white-space:nowrap}
+  .main{padding:var(--s4)}
+  .search input{width:120px}
+  .turn{grid-template-columns:48px 1fr}
+  .turn .act{grid-column:2}
+  .wf{grid-template-columns:90px 1fr 52px}
+}
+
+/* ============================================================
+   Operator studio: same Theru tokens, denser grammar (ratio 1.2)
+   ============================================================ */
+.studio{--st:.875rem;border:1px solid var(--line-strong);border-radius:var(--r-panel);background:var(--surface);display:grid;grid-template-columns:212px minmax(0,1fr);min-height:720px;font-size:var(--st);overflow:hidden}
+.st-nav{border-right:1px solid var(--line);background:var(--bg);padding:var(--s3) var(--s2);display:flex;flex-direction:column;gap:1px;min-width:0}
+.st-nav .org{display:flex;align-items:center;gap:var(--s2);padding:var(--s2);margin-bottom:var(--s2)}
+.st-nav .org .mark{width:24px;height:24px}
+.st-nav .org b{font-family:var(--font-display);font-size:var(--t-md)}
+.st-nav .grp{font-size:.72rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:var(--s3) var(--s2) var(--s1)}
+.st-nav button{display:flex;align-items:center;gap:var(--s2);border:0;background:transparent;text-align:left;padding:6px var(--s2);border-radius:var(--r-ctl);min-height:32px;font-size:var(--st);color:var(--fg)}
+.st-nav button svg.i{width:17px;height:17px;color:var(--muted)}
+.st-nav button:hover{background:var(--raised)}
+.st-nav button[aria-current="page"]{background:var(--surface);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.st-nav button[aria-current="page"] svg.i{color:var(--accent)}
+.st-nav .badge{margin-left:auto;font-family:var(--font-mono);font-size:.72rem;color:var(--muted)}
+.st-nav .badge.live{color:var(--accent-soft-fg);background:var(--accent-soft);padding:0 6px;border-radius:999px}
+.st-body{min-width:0;display:flex;flex-direction:column}
+.st-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);min-height:52px}
+.st-top h2{font-size:var(--t-lg);margin-right:auto}
+.env{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:0 var(--s2);min-height:32px;font-size:.8rem;background:var(--surface)}
+.env b{font-family:var(--font-mono);font-weight:500}
+.env .dirty{font-family:var(--font-mono);color:var(--warn-soft-fg);background:var(--warn-soft);padding:0 6px;border-radius:999px}
+.env .dirty[data-n="0"]{color:var(--muted);background:var(--raised)}
+.btn.sm{min-height:32px;padding:0 var(--s3);font-size:.8rem}
+.st-main{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s4);min-width:0}
+.st-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s4);align-items:start}
+.st-grid.wide{grid-template-columns:minmax(0,1fr) 400px}
+.box{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);min-width:0}
+.box>header{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);min-height:44px}
+.box>header h2{font-size:var(--t-md);font-family:var(--font-display);margin-right:auto}
+.box>.in{padding:var(--s3)}
+.box h2{font-size:var(--t-md)}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-ctl);overflow:hidden;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;padding:0 var(--s3);min-height:28px;font-size:.8rem;border-radius:4px}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+
+/* signature: the pipeline rail, width = share of latency budget */
+.rail-wrap{display:flex;flex-direction:column;gap:var(--s2)}
+.rail-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s3);font-size:.8rem;color:var(--muted)}
+.rail-head b{color:var(--fg);font-family:var(--font-mono);font-weight:500}
+.rail{display:flex;gap:2px;min-height:64px;border-radius:var(--r-ctl);overflow-x:auto;padding-bottom:2px}
+.rail button{flex:var(--w) 1 0;min-width:64px;border:1px solid var(--line-strong);background:var(--surface);border-radius:4px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:2px;font-size:.75rem;line-height:1.25;transition:background-color var(--d1) var(--ease-out)}
+.rail button .nm{font-weight:600;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail button .ms{font-family:var(--font-mono);color:var(--muted)}
+.rail button .pv{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail button:hover{background:var(--raised)}
+.rail button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg)}
+.rail button[aria-pressed="true"] .ms,.rail button[aria-pressed="true"] .pv{color:inherit}
+.rail button.edited::after{content:"edited";align-self:flex-start;font-size:.65rem;font-weight:600;color:var(--warn-soft-fg);background:var(--warn-soft);padding:0 5px;border-radius:999px}
+.rail button.warnms .ms{color:var(--warn)}
+.budget{height:10px;padding:2px;border-radius:5px;background:var(--bg);overflow:hidden}
+.budget i{display:block;height:100%;width:100%;border-radius:3px;background:var(--accent);transition:transform var(--d2) var(--ease-out);transform-origin:left}
+.budget.over i{background:var(--warn)}
+.lane-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+
+/* inspector */
+.insp{position:sticky;top:72px}
+.insp .lede{color:var(--muted);font-size:.8rem;margin-bottom:var(--s3)}
+.ctl{display:flex;flex-direction:column;gap:4px;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.ctl:last-of-type{border-bottom:0}
+.ctl .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.ctl label,.ctl .lab{font-weight:600;font-size:.82rem}
+.ctl .help{font-size:.75rem;color:var(--muted)}
+.ctl output{font-family:var(--font-mono);font-size:.8rem;min-width:56px;text-align:right}
+.ctl input[type=range]{width:100%;accent-color:var(--accent);min-height:24px}
+.ctl select,.ctl input[type=text],.ctl input[type=number],.ctl textarea{border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);padding:6px var(--s2);min-height:36px;width:100%;font-size:.85rem}
+.ctl textarea{font-family:var(--font-mono);font-size:.78rem;min-height:84px}
+.ctl.changed label,.ctl.changed .lab{color:var(--warn-soft-fg)}
+.ctl.changed label::after,.ctl.changed .lab::after{content:" •";color:var(--warn)}
+.tokens{display:flex;flex-wrap:wrap;gap:4px}
+.tokens span{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-strong);border-radius:999px;padding:0 8px;font-size:.75rem;min-height:26px}
+.tokens span button{border:0;background:transparent;padding:0;line-height:1;color:var(--muted);min-width:18px;min-height:18px}
+.order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.order li{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:var(--r-ctl);padding:4px var(--s2);font-size:.8rem}
+.order li .k{font-family:var(--font-mono);color:var(--muted);width:16px}
+.order li span.g{flex:1}
+.order li button{border:1px solid var(--line);background:var(--surface);border-radius:4px;min-width:28px;min-height:28px}
+.try{margin-top:var(--s3);border-top:1px dashed var(--line-strong);padding-top:var(--s3);display:flex;flex-direction:column;gap:var(--s2)}
+.try .out{font-family:var(--font-mono);font-size:.75rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s2);white-space:pre-wrap;overflow-wrap:anywhere;min-height:40px}
+.endpoint-viz{display:flex;flex-direction:column;gap:4px;font-size:.75rem}
+.endpoint-viz .r{display:grid;grid-template-columns:78px 1fr 48px;gap:6px;align-items:center}
+.endpoint-viz .t{height:8px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden}
+.endpoint-viz .t i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px;transform-origin:left;transition:transform var(--d2) var(--ease-out)}
+
+/* live monitor */
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px}
+.st-state{font-family:var(--font-mono);font-size:.72rem;padding:1px 6px;border-radius:4px;background:var(--raised)}
+.stream{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto;font-size:.85rem}
+.stream p{margin:0;padding:6px var(--s2);border-radius:var(--r-ctl);background:var(--raised)}
+.stream p.a{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.stream p small{display:block;font-size:.7rem;opacity:.8}
+
+/* flow graph */
+.flow-svg{width:100%;height:auto;display:block}
+.flow-svg .node rect{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5}
+.flow-svg .node.req rect{stroke:var(--accent)}
+.flow-svg .node.sel rect{fill:var(--accent-soft);stroke:var(--accent)}
+.flow-svg .node.done rect{fill:var(--raised)}
+.flow-svg text{fill:var(--fg);font-family:var(--font-body);font-size:13px}
+.flow-svg text.k{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.flow-svg .edge{stroke:var(--line-strong);stroke-width:1.5;fill:none;marker-end:url(#arr)}
+.flow-svg .node{cursor:pointer}
+
+/* debugger */
+.trace{display:flex;flex-direction:column;gap:3px;font-size:.75rem}
+.trace .r{display:grid;grid-template-columns:120px 1fr 60px;gap:6px;align-items:center}
+.trace .t{height:12px;position:relative;background:var(--bg);border-radius:3px}
+.trace .t i{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.trace .t i.w{background:var(--warn)}
+.log{font-family:var(--font-mono);font-size:.72rem;max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.log div{display:grid;grid-template-columns:60px 54px 1fr;gap:6px;padding:5px 8px;border-radius:4px}
+.log div:nth-child(odd){background:var(--bg)}
+.log .src{color:var(--muted)}
+.json{font-family:var(--font-mono);font-size:.72rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--s2);white-space:pre;overflow:auto;max-height:260px;margin:0}
+.match{font-family:var(--font-mono);font-size:.8rem;padding:var(--s2);border-radius:var(--r-ctl);background:var(--bg);border:1px solid var(--line)}
+.match mark{background:var(--danger-soft);color:var(--danger-soft-fg);border-radius:3px;padding:0 2px}
+.match mark.pii{background:var(--warn-soft);color:var(--warn-soft-fg)}
+.progress{height:10px;padding:2px;background:var(--bg);border-radius:5px;overflow:hidden}
+.progress i{display:block;height:100%;border-radius:3px;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform 220ms linear}
+.diff td.old{color:var(--danger-soft-fg);background:var(--danger-soft);font-family:var(--font-mono)}
+.diff td.new{color:var(--accent-soft-fg);background:var(--accent-soft);font-family:var(--font-mono)}
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}
+.voices button{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-ctl);padding:var(--s2);text-align:left;display:flex;flex-direction:column;gap:2px;font-size:.8rem}
+.voices button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg)}
+.voices button small{color:inherit;opacity:.75}
+@media (max-width:1180px){.st-grid,.st-grid.wide{grid-template-columns:1fr}.insp{position:static}}
+@media (max-width:760px){
+  .studio{grid-template-columns:1fr}
+  .st-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:var(--s2)}
+  .st-nav .org,.st-nav .grp{display:none}
+  .st-nav button{white-space:nowrap}
+  .st-main{padding:var(--s3)}
+  .trace .r{grid-template-columns:84px 1fr 48px}
+}
+@media (prefers-reduced-motion:reduce){.budget i,.endpoint-viz .t i,.progress i{transition:none}}
+
+/* system page */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s3)}
+.sw-c{border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden;font-size:var(--t-xs)}
+.sw-c .chip-color{height:56px}
+.sw-c div.l{padding:var(--s2) var(--s3)}
+.typespec{display:flex;flex-direction:column;gap:var(--s3)}
+.typespec .row{display:flex;gap:var(--s4);align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:var(--s3)}
+.typespec .row .meta{width:120px;flex:none;font-size:var(--t-xs);color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){
+  .screen.on{animation:fade var(--d2) linear}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .listening .meter i{animation:none;transform:scaleY(.6)}
+  .slip .row-new{animation:fade var(--d2) linear}
+  .btn:active{transform:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-5 0V16l-3 1.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6Z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3h3l1.5 5-2 1.5a11 11 0 0 0 5.5 5.5L16 13l5 1.5v3A2.5 2.5 0 0 1 18.5 20 15.5 15.5 0 0 1 4 5.5 2.5 2.5 0 0 1 6.5 3Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
+  <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6Z"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="brand"><span class="mark"><svg class="i"><use href="#i-voice"/></svg></span>NammaKural <span class="ta" lang="ta">நம்ம குரல்</span></div>
+  <span class="spacer"></span>
+  <span class="note">Revamp preview · dummy data · not wired to a backend</span>
+  <button class="btn quiet" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button>
+</header>
+
+<div class="picker"><label class="sr" for="pick">Screen</label><select id="pick"></select></div>
+
+<div class="viewer">
+  <nav class="index" id="index" aria-label="Screens"></nav>
+  <main class="stage" id="stage">
+
+<!-- ======================= 0 SYSTEM ======================= -->
+<section class="screen" data-id="system" data-group="Design system" data-title="Theme “Theru”">
+  <div class="sh"><div><h1>Theme “Theru” (தெரு, street)</h1>
+    <p class="why">Trustworthy, warm, plain-spoken, quick, accountable. Two products share these tokens. The citizen app is a calm, Tamil-first single screen. The operator console is dense and ledger-like. The signature move is the <strong>petition slip</strong>: the grievance fills in line by line while the citizen speaks, with a turmeric revision stamp.</p></div></div>
+  <div class="cols">
+    <div class="panel"><h2>Palette (OKLCH)</h2>
+      <div class="swatches">
+        <div class="sw-c"><div class="chip-color" style="background:var(--accent)"></div><div class="l"><b>Neem</b> · action, listening</div></div>
+        <div class="sw-c"><div class="chip-color" style="background:var(--stamp)"></div><div class="l"><b>Turmeric</b> · stamps only</div></div>
+        <div class="sw-c"><div class="chip-color" style="background:var(--danger)"></div><div class="l"><b>Danger</b> · P0 safety</div></div>
+        <div class="sw-c"><div class="chip-color" style="background:var(--warn)"></div><div class="l"><b>Amber</b> · thinking, SLA risk</div></div>
+        <div class="sw-c"><div class="chip-color" style="background:var(--fg)"></div><div class="l"><b>Ink</b> · text, speaking</div></div>
+        <div class="sw-c"><div class="chip-color" style="background:var(--bg)"></div><div class="l"><b>Ground</b> · canvas</div></div>
+      </div>
+      <p class="hint" style="margin-top:var(--s3)">The indigo of the old UI is retired: it is the default colour of AI-generated apps. Colour never carries meaning alone; every state also has an icon and a word.</p>
+    </div>
+    <div class="panel"><h2>Type (ratio 1.25, base 16)</h2>
+      <div class="typespec">
+        <div class="row"><span class="meta">Display · Anek Tamil</span><span style="font-family:var(--font-display);font-size:var(--t-2xl);font-weight:700" lang="ta">புகார் சொல்லுங்க</span></div>
+        <div class="row"><span class="meta">Body · Mukta Malar</span><span lang="ta">தெரு விளக்கு மூன்று நாளா எரியல. Streetlight out for three days.</span></div>
+        <div class="row"><span class="meta">Mono · IBM Plex</span><span class="mono">NK-2611-0042 · 1,180 ms</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:var(--s5)">
+    <div class="panel"><h2>Shape</h2><p class="hint">Radius 6 px on controls, 12 px on panels. Edges, not shadows. 44 px minimum targets, 56 px call controls.</p></div>
+    <div class="panel"><h2>Motion</h2><p class="hint">120, 200 and 320 ms with a strong ease-out. Only transform and opacity animate. The level meter moves only while really listening. Reduced motion swaps every movement for a fade.</p></div>
+    <div class="panel"><h2>Language</h2><p class="hint">Tamil leads and English supports, never a toggle wall. The agent mirrors the caller's mix. Numbers, IDs and times are always mono.</p></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 1: WELCOME + CONSENT ======================= -->
+<section class="screen" data-id="c-welcome" data-group="Citizen app" data-title="Welcome & consent">
+  <div class="sh"><div><h1>Welcome and consent</h1><p class="why">One screen and one decision. Consent comes before the microphone opens, in plain Tamil, with a clear way to say no. There's no sign-up wall and no form.</p></div><div class="concepts"><span class="tag plain">#50 consent</span><span class="tag plain">I3 no form wall</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><span class="title">நம்ம குரல்</span><span class="spacer"></span><span class="lang"><span class="on">தமிழ்</span><span>EN</span></span></div>
+      <div class="ph-body" style="justify-content:center">
+        <p class="ta-lead" lang="ta">உங்க தெருவுல என்ன பிரச்சனை? பேசினா போதும்.</p>
+        <p class="en-sub">Tell us what's wrong on your street. Just speak; we write it up and send it to the right office.</p>
+        <ul class="timeline" style="margin-top:var(--s3)">
+          <li><span class="dot done"><svg class="i"><use href="#i-mic"/></svg></span><div><b lang="ta">நீங்க பேசுங்க</b><small>Describe the problem and the place</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b lang="ta">நாங்க படிச்சு காட்டுவோம்</b><small>We read it back; you confirm twice</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-arrow"/></svg></span><div><b lang="ta">சரியான அலுவலகத்துக்கு</b><small>Sent after the call; you get SMS updates</small></div></li>
+        </ul>
+      </div>
+      <div class="sheet">
+        <h2 lang="ta">பதிவு செய்ய அனுமதி</h2>
+        <p class="hint" lang="ta">இந்த அழைப்பின் குரலும் விவரங்களும் உங்க புகாரை தயாரிக்க மட்டும். எப்ப வேணும்னாலும் நிறுத்தலாம், அழிக்கலாம்.</p>
+        <p class="hint">Your voice and details are used only to prepare this complaint. Stop and erase any time.</p>
+        <button class="btn primary big block" type="button" data-go="c-call"><svg class="i"><use href="#i-mic"/></svg><span lang="ta">சரி, பேசலாம்</span></button>
+        <button class="btn quiet block" type="button" data-go="c-type"><svg class="i"><use href="#i-key"/></svg>Type instead</button>
+      </div>
+    </div>
+    <div class="notes"><h2>Replaces</h2><ul><li>The old "Grant consent" chip, which was already on by default.</li><li>The studio header with session IDs, the WS RTT and the "Wipe" button.</li></ul><h2>Design notes</h2><ul><li>The three-step strip sets expectations, including the honest part: the office receives it after the call.</li><li>Typing is a full alternative path, not a fallback hidden in a menu.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 2: LIVE CALL ======================= -->
+<section class="screen" data-id="c-call" data-group="Citizen app" data-title="Live call">
+  <div class="sh"><div><h1>Live call</h1><p class="why">The voice ring shows exactly one state at a time. Captions show only the latest turn. The petition slip fills in as facts become known. Press <b>Play this call</b> to watch a scripted Tanglish call fill the slip.</p></div><div class="concepts"><span class="tag plain">#8 barge-in</span><span class="tag plain">#27 over-answer</span><span class="tag plain">#46 Tamil TTS</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><button class="btn quiet" type="button" aria-label="Back" data-go="c-welcome" style="min-height:36px;padding:0 6px"><svg class="i"><use href="#i-back"/></svg></button><span class="title" lang="ta">புகார் அழைப்பு</span><span class="spacer"></span><span class="mono muted" id="timer">00:00</span></div>
+      <div class="ph-body">
+        <div class="voice" id="voice">
+          <div class="ring" id="ring" data-state="listening"><button class="core" type="button" aria-label="Tap to interrupt"><svg class="i"><use href="#i-mic"/></svg></button></div>
+          <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="state-label" role="status" aria-live="polite"><span class="ta" id="st-ta" lang="ta">கேட்டுட்டு இருக்கேன்</span><span class="en" id="st-en">Listening · speak any time, even over me</span></div>
+        </div>
+        <div class="caption" id="cap-user"><span class="who">நீங்க · You</span><span id="cap-user-t">…</span></div>
+        <div class="caption agent" id="cap-agent"><span class="who">நம்ம குரல்</span><span id="cap-agent-t" lang="ta">வணக்கம்! என்ன பிரச்சனை, எந்த இடம்னு சொல்லுங்க.</span></div>
+        <div class="slip" aria-live="polite">
+          <div class="slip-head"><h2 lang="ta">உங்க புகார் · Your complaint</h2><span class="stamp" id="rev">திருத்தம் 0</span></div>
+          <dl id="slip">
+            <dt>Issue</dt><dd class="pending" data-k="issue">listening…</dd>
+            <dt>Place</dt><dd class="pending" data-k="place">—</dd>
+            <dt>Since</dt><dd class="pending" data-k="since">—</dd>
+            <dt>Office</dt><dd class="pending" data-k="office">—</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="ph-dock">
+        <button class="btn" type="button" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button>
+        <button class="btn" type="button" aria-label="Share location"><svg class="i"><use href="#i-pin"/></svg></button>
+        <button class="btn" type="button" aria-label="Add photo"><svg class="i"><use href="#i-camera"/></svg></button>
+        <span style="flex:1"></span>
+        <button class="btn danger" type="button"><svg class="i"><use href="#i-end"/></svg><span lang="ta">முடி</span></button>
+      </div>
+    </div>
+    <div class="notes">
+      <button class="btn primary" type="button" id="play"><svg class="i"><use href="#i-play"/></svg>Play this call</button>
+      <h2 style="margin-top:var(--s5)">What the old UI showed here</h2><ul><li>"Epoch 1", "VAD 0.00", "Barge-In Flush", a waveform and a 7-field form. That's debugging, not a conversation.</li></ul>
+      <h2>Design notes</h2><ul><li>Speaking over the agent interrupts it. The ring turns from ink back to neem, with no button needed.</li><li>One turn of captions keeps reading load low for elderly callers. The full transcript lives in My requests.</li><li>Pause, location and photo are secondary and sit in the dock. End is the only red control.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 3: CLARIFY ======================= -->
+<section class="screen" data-id="c-clarify" data-group="Citizen app" data-title="Clarify the place">
+  <div class="sh"><div><h1>Clarify only when needed</h1><p class="why">"Anna Nagar" spans more than one ward, so the agent asks one question by voice and offers tappable answers, plus GPS. It never guesses a ward.</p></div><div class="concepts"><span class="tag plain">#23 fail-closed entities</span><span class="tag plain">C67 resolver</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><span class="title" lang="ta">புகார் அழைப்பு</span><span class="spacer"></span><span class="mono muted">00:41</span></div>
+      <div class="ph-body">
+        <div class="caption"><span class="who">நீங்க · You</span>Anna Nagar la streetlight eriyala</div>
+        <div class="caption agent"><span class="who">நம்ம குரல்</span><span lang="ta">அண்ணா நகர்ல எந்த பக்கம்? பக்கத்துல ஏதாவது அடையாளம் சொல்லுங்க.</span></div>
+        <div class="panel" style="display:flex;flex-direction:column;gap:var(--s3)">
+          <b lang="ta">இதுல எது? · Which one is it?</b>
+          <div class="choices">
+            <button class="chip" type="button" aria-pressed="false">Tower Park · Ward 103</button>
+            <button class="chip" type="button" aria-pressed="false">Anna Arch · Ward 102</button>
+            <button class="chip" type="button" aria-pressed="false">Shanthi Colony · Ward 100</button>
+            <button class="chip" type="button" aria-pressed="false">Something else</button>
+          </div>
+          <button class="btn block" type="button"><svg class="i"><use href="#i-pin"/></svg><span lang="ta">என் இடத்தை பகிரு</span> · Use my location</button>
+          <p class="hint">Location is used once for this complaint and isn't stored after the call.</p>
+        </div>
+        <div class="slip"><div class="slip-head"><h2>Your complaint</h2><span class="stamp">திருத்தம் 1</span></div>
+          <dl><dt>Issue</dt><dd>Streetlight not working</dd><dt>Place</dt><dd class="pending">Anna Nagar · which part?</dd><dt>Office</dt><dd class="pending">depends on ward</dd></dl></div>
+      </div>
+      <div class="ph-dock"><button class="btn" type="button" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button><span style="flex:1"></span><button class="btn danger" type="button"><svg class="i"><use href="#i-end"/></svg><span lang="ta">முடி</span></button></div>
+    </div>
+    <div class="notes"><h2>Rules</h2><ul><li>Ask one thing at a time, and only for a missing or ambiguous fact (I3).</li><li>After 2 failed tries, offer typing, GPS or the 1913 helpline (the retry breaker, #31).</li><li>"Office" stays pending until the ward is certain, so the citizen sees why the question matters.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 4: SAFETY ======================= -->
+<section class="screen" data-id="c-safety" data-group="Citizen app" data-title="Safety interrupt">
+  <div class="sh"><div><h1>Safety interrupt</h1><p class="why">When the deterministic hazard table fires, everything else stops. Speech and screen both point to one action: call the emergency line. The complaint can continue afterwards.</p></div><div class="concepts"><span class="tag plain">#52 P0 interrupt</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="alert" role="alert">
+        <svg class="i" style="width:32px;height:32px"><use href="#i-alert"/></svg>
+        <h2 lang="ta">கம்பியை தொடாதீங்க!</h2>
+        <p lang="ta">மின் கம்பி தண்ணில விழுந்திருக்கு. எல்லாரையும் தள்ளி இருக்க சொல்லுங்க.</p>
+        <p>Live wire in water. Keep everyone away.</p>
+        <a class="btn big block" href="tel:1912"><svg class="i"><use href="#i-phone"/></svg>Call 1912 · Electricity emergency</a>
+        <a class="btn block" href="tel:108" style="background:transparent;color:var(--danger-fg);border-color:var(--danger-fg)">Someone is hurt? Call 108</a>
+      </div>
+      <div class="ph-body">
+        <div class="caption"><span class="who">நீங்க · You</span>current wire தண்ணில விழுந்துருக்கு, shock adikkuthu</div>
+        <p class="hint" lang="ta">அவசர அழைப்பு முடிஞ்சதும், புகாரை தொடரலாம். உங்க விவரம் சேமிச்சு வச்சிருக்கோம்.</p>
+        <p class="hint">After the emergency call you can continue this complaint; nothing is lost.</p>
+        <button class="btn block" type="button" data-go="c-call">Continue the complaint later</button>
+      </div>
+    </div>
+    <div class="notes"><h2>Rules</h2><ul><li>Matching uses Tamil word boundaries, so "தீர்த்து வையுங்க" (please solve it) never triggers fire.</li><li>Electricity hazards route to 1912, plus 108 or 112 when someone is injured.</li><li>This is the only full-red surface in the product.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 5: REVIEW & CONFIRM ======================= -->
+<section class="screen" data-id="c-confirm" data-group="Citizen app" data-title="Read back & confirm">
+  <div class="sh"><div><h1>Read back and confirm twice</h1><p class="why">The agent reads the slip aloud, slowly. Each spoken "உறுதி" fills one tick. Editing any line voids the ticks and bumps the revision stamp.</p></div><div class="concepts"><span class="tag plain">#56 double confirm</span><span class="tag plain">#49 slow readback</span><span class="tag plain">C70 mandate</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><span class="title" lang="ta">சரிபார்க்கவும்</span><span class="spacer"></span><span class="mono muted">02:05</span></div>
+      <div class="ph-body">
+        <div class="slip">
+          <div class="slip-head"><h2>NK-2611-0042</h2><span class="stamp">திருத்தம் 2</span></div>
+          <dl>
+            <dt>Issue</dt><dd>Streetlight not working <button class="btn quiet" type="button" style="min-height:28px;padding:0 6px;font-size:var(--t-xs)">Edit</button></dd>
+            <dt>Place</dt><dd>Tower Park back side, 5th Avenue · Ward 103, Anna Nagar</dd>
+            <dt>Since</dt><dd>3 days (26 Nov)</dd>
+            <dt>Photo</dt><dd>1 photo · 412 KB</dd>
+            <dt>Office</dt><dd>Greater Chennai Corporation · Electrical, Zone 8</dd>
+            <dt>Sent by</dt><dd>Email to the zonal office + GCC 1913 WhatsApp</dd>
+          </dl>
+        </div>
+        <label class="switch"><button class="sw" type="button" role="switch" aria-checked="true" aria-label="Allow NammaKural to file on my behalf"></button><span lang="ta">என் சார்பா அனுப்ப அனுமதி</span></label>
+        <p class="hint">You allow NammaKural to send this complaint for you. The office replies to you directly. You can withdraw this.</p>
+        <div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:var(--s3)">
+          <div><b lang="ta">"உறுதி" னு சொல்லுங்க</b><div class="hint">Say "Confirm" twice</div></div>
+          <div class="ticks" aria-label="1 of 2 confirmations"><span class="tick done"><svg class="i"><use href="#i-check"/></svg></span><span class="tick"></span></div>
+        </div>
+      </div>
+      <div class="ph-dock"><button class="btn" type="button"><svg class="i"><use href="#i-key"/></svg>Fix by typing</button><span style="flex:1"></span><button class="btn primary" type="button" data-go="c-status">Confirm</button></div>
+    </div>
+    <div class="notes"><h2>Honesty</h2><ul><li>"Sent by" names the real channel. The UI never says "filed with the government" until an office receipt arrives.</li><li>The mandate switch is C70. Without it, the flow falls back to a citizen handoff with a pre-filled form link.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 6: STATUS ======================= -->
+<section class="screen" data-id="c-status" data-group="Citizen app" data-title="After the call">
+  <div class="sh"><div><h1>After the call: status</h1><p class="why">Post-call processing is visible as a timeline in plain words. Every step says who did it. An SMS mirrors each change.</p></div><div class="concepts"><span class="tag plain">C66 pipeline</span><span class="tag plain">C72 status loop</span><span class="tag plain">#55 honest lifecycle</span></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><button class="btn quiet" type="button" aria-label="Back" data-go="c-requests" style="min-height:36px;padding:0 6px"><svg class="i"><use href="#i-back"/></svg></button><span class="title">NK-2611-0042</span><span class="spacer"></span><span class="tag ok">Received</span></div>
+      <div class="ph-body">
+        <p><b>Streetlight not working</b><br><span class="muted">Tower Park back side · Ward 103</span></p>
+        <ol class="timeline">
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>You confirmed the complaint</b><small class="mono">28 Nov · 19:44</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>Checked by our team</b><small>Ward and office verified · <span class="mono">19:52</span></small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-mail"/></svg></span><div><b>Sent to GCC Electrical, Zone 8</b><small>Email + 1913 WhatsApp · <span class="mono">19:53</span></small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-inbox"/></svg></span><div><b>Office receipt</b><small>Ticket <span class="mono">GCC-PGR-58213</span> · reported by the office · <span class="mono">29 Nov 09:10</span></small></div></li>
+          <li><span class="dot now"><svg class="i"><use href="#i-clock"/></svg></span><div><b>Waiting for repair</b><small>Usual time 3 days · we'll remind the office on <span class="mono">2 Dec</span></small></div></li>
+        </ol>
+        <div class="panel"><b lang="ta">இன்னும் சரியாகலையா?</b><p class="hint">Still not fixed by 2 Dec? We escalate it to the zonal officer automatically.</p></div>
+      </div>
+      <div class="ph-dock"><button class="btn block" type="button"><svg class="i"><use href="#i-chat"/></svg>Add an update by voice</button></div>
+    </div>
+    <div class="notes"><h2>Replaces</h2><ul><li>"Case: CHANNEL_OPENED" in a debug panel.</li></ul><h2>Rules</h2><ul><li>Each step shows its source: you, our team or the office.</li><li>The ticket number appears only when the office actually issues one.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 7: MY REQUESTS ======================= -->
+<section class="screen" data-id="c-requests" data-group="Citizen app" data-title="My requests">
+  <div class="sh"><div><h1>My requests</h1><p class="why">History behind a phone sign-in. It's short, scannable and shows status in words.</p></div></div>
+  <div class="split-preview">
+    <div class="phone">
+      <div class="ph-top"><span class="title" lang="ta">என் புகார்கள்</span><span class="spacer"></span><button class="btn primary" type="button" data-go="c-welcome" style="min-height:36px"><svg class="i"><use href="#i-mic"/></svg>New</button></div>
+      <div class="ph-body">
+        <div class="list-item"><div class="grow"><b>Streetlight not working</b><div class="hint">Tower Park · Ward 103 · <span class="mono">28 Nov</span></div></div><span class="tag ok">Received</span></div>
+        <div class="list-item"><div class="grow"><b>Garbage not collected</b><div class="hint">Madipakkam · Ward 188 · <span class="mono">21 Nov</span></div></div><span class="tag ok">Resolved</span></div>
+        <div class="list-item"><div class="grow"><b>Drinking water low pressure</b><div class="hint">Velachery · Ward 178 · <span class="mono">9 Nov</span></div></div><span class="tag warn">Escalated</span></div>
+        <div class="list-item"><div class="grow"><b>Pothole on main road</b><div class="hint">Saidapet · draft not confirmed</div></div><span class="tag plain">Draft</span></div>
+      </div>
+    </div>
+    <div class="notes"><h2>Notes</h2><ul><li>Drafts the citizen never confirmed stay visible and can be resumed.</li><li>The status words match the timeline exactly.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= CITIZEN 8: SIGN-IN / TYPE ======================= -->
+<section class="screen" data-id="c-type" data-group="Citizen app" data-title="Sign-in & typing path">
+  <div class="sh"><div><h1>Phone sign-in and the typing path</h1><p class="why">Sign-in is asked for only when saving history. It proves phone possession, not Aadhaar, and says so. Typing produces the same slip as voice.</p></div><div class="concepts"><span class="tag plain">#51 honest OTP</span></div></div>
+  <div class="split-preview two">
+    <div class="phone" style="height:auto;min-height:560px">
+      <div class="ph-top"><span class="title">Sign in</span></div>
+      <div class="ph-body">
+        <div class="field"><label for="ph">Mobile number</label><input id="ph" class="mono" value="+91 ••••• ••042" inputmode="tel" autocomplete="tel"></div>
+        <div class="field"><label>Code sent by SMS</label><div class="otp"><input aria-label="Digit 1" value="•" class="mono"><input aria-label="Digit 2" value="•"><input aria-label="Digit 3" value="•"><input aria-label="Digit 4"><input aria-label="Digit 5"><input aria-label="Digit 6"></div><span class="hint">This confirms you own this phone. It is not Aadhaar verification.</span></div>
+        <button class="btn primary block" type="button">Verify</button>
+      </div>
+    </div>
+    <div class="phone" style="height:auto;min-height:560px">
+      <div class="ph-top"><span class="title" lang="ta">எழுதி சொல்லுங்க</span></div>
+      <div class="ph-body">
+        <div class="field"><label for="tx">What's the problem, and where?</label><textarea id="tx" rows="4">Tower Park back side streetlight eriyala, 3 naala</textarea><span class="hint">Tamil, Tanglish or English. One message is enough.</span></div>
+        <div class="slip"><div class="slip-head"><h2>Your complaint</h2><span class="stamp">திருத்தம் 1</span></div><dl><dt>Issue</dt><dd>Streetlight not working</dd><dt>Place</dt><dd>Tower Park · Ward 103</dd><dt>Since</dt><dd>3 days</dd></dl></div>
+        <button class="btn primary block" type="button" data-go="c-confirm">Review</button>
+      </div>
+    </div>
+    <div class="notes"><h2>Notes</h2><ul><li>Typing doesn't open a field-by-field form. One free-text box goes through the same understanding step.</li></ul></div>
+  </div>
+</section>
+
+<!-- ======================= OPERATOR STUDIO ======================= -->
+<!-- Each .studio is wrapped at runtime with the shared nav + top bar (see studio script). -->
+
+<section class="screen" data-id="o-live" data-group="Operator studio" data-title="Live calls">
+  <div class="sh"><div><h1>Live calls</h1><p class="why">Every active call with its live stage, so an operator can listen in, whisper guidance to the agent, or take over and hand back. This maps to the build's transfer-human and HITL takeover endpoints.</p></div><div class="concepts"><span class="tag plain">#58 HITL console</span><span class="tag plain">#16 handoff lock</span></div></div>
+  <div class="studio" data-nav="o-live" data-title="Live calls"><div class="st-main">
+    <div class="st-grid wide">
+      <div class="box"><header><h2>Active now</h2><span class="tag ok"><span class="live-dot" aria-hidden="true"></span>6 calls</span></header>
+        <div class="tbl-wrap" style="border:0;border-radius:0"><table>
+          <thead><tr><th>Call</th><th>Channel</th><th>Stage</th><th>Draft</th><th>Signal</th><th class="num">Time</th></tr></thead>
+          <tbody id="live-rows">
+            <tr data-call="C-1129-0201" aria-selected="true"><td class="mono">C-1129-0201</td><td>Phone</td><td><span class="st-state">CONFIRMING 1/2</span></td><td>Streetlight · W103</td><td><span class="tag ok">Calm</span></td><td class="num">02:11</td></tr>
+            <tr data-call="C-1129-0202"><td class="mono">C-1129-0202</td><td>Browser</td><td><span class="st-state">CLARIFY place</span></td><td>Garbage · Anna Nagar?</td><td><span class="tag warn">Retry 2/2</span></td><td class="num">01:40</td></tr>
+            <tr data-call="C-1129-0203"><td class="mono">C-1129-0203</td><td>Phone</td><td><span class="st-state">SAFETY P0</span></td><td>Live wire · Kolathur</td><td><span class="tag bad">Hazard</span></td><td class="num">00:22</td></tr>
+            <tr data-call="C-1129-0204"><td class="mono">C-1129-0204</td><td>Browser</td><td><span class="st-state">LISTENING</span></td><td>—</td><td><span class="tag plain">New</span></td><td class="num">00:05</td></tr>
+            <tr data-call="C-1129-0205"><td class="mono">C-1129-0205</td><td>Phone</td><td><span class="st-state">HUMAN · Kavya</span></td><td>Water · Madurai W41</td><td><span class="tag warn">Upset</span></td><td class="num">04:52</td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="box"><header><h2 class="mono" id="live-title">C-1129-0201</h2><span class="tag ok">Agent</span></header><div class="in" style="display:flex;flex-direction:column;gap:var(--s3)">
+        <div class="stream" aria-live="polite">
+          <p><small>Caller · 01:58</small>Tower Park back side, aama</p>
+          <p class="a"><small>Agent · 02:01</small>டவர் பார்க் பின்புறம், வார்டு 103, தெரு விளக்கு. சரியா? "உறுதி"னு சொல்லுங்க.</p>
+          <p><small>Caller · 02:09</small>உறுதி</p>
+        </div>
+        <div class="ctl" style="border:0;padding:0"><label for="whisper">Whisper to the agent <span class="muted" style="font-weight:400">(caller doesn't hear this)</span></label><input type="text" id="whisper" placeholder="e.g. ask whether the pole is near the park gate"></div>
+        <div class="toolbar"><button class="btn sm" type="button"><svg class="i"><use href="#i-voice"/></svg>Listen in</button><button class="btn sm" type="button" id="whisper-send">Send whisper</button><button class="btn sm primary" type="button" id="takeover">Take over</button></div>
+        <p class="hint" id="takeover-note">Taking over pauses the agent (HUMAN_HANDOFF) and drops any reply it was preparing. Hand back resumes it with the current slip.</p>
+      </div></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-queue" data-group="Operator studio" data-title="Case queue">
+  <div class="sh"><div><h1>Case queue</h1><p class="why">Post-call work in one table. Sealed drafts arrive for routing checks, then go out through the allowed channel. SLA risk sorts first, and bulk actions apply to a selection.</p></div><div class="concepts"><span class="tag plain">C66</span><span class="tag plain">C71</span><span class="tag plain">C73</span></div></div>
+  <div class="studio" data-nav="o-queue" data-title="Case queue"><div class="st-main">
+    <div class="toolbar"><label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Search ward, issue, ticket" aria-label="Search cases"></label>
+      <div class="seg" role="group" aria-label="Filter"><button type="button" aria-pressed="true">SLA risk</button><button type="button" aria-pressed="false">Needs routing</button><button type="button" aria-pressed="false">Clusters</button><button type="button" aria-pressed="false">All</button></div>
+      <span style="flex:1"></span><button class="btn sm" type="button">Re-route 2</button><button class="btn sm primary" type="button">Approve &amp; send 2</button></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th><span class="sr">Select</span></th><th>Case</th><th>Issue</th><th>Place</th><th>Route</th><th>Status</th><th class="num">Supporters</th><th class="num">SLA</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" checked aria-label="Select NK-2611-0039"></td><td class="mono">NK-2611-0039</td><td>Sewage overflow</td><td>Ward 66 · Kolathur</td><td>Metro Water D4</td><td><span class="tag warn">SLA 6h left</span></td><td class="num">12</td><td class="num">6h</td></tr>
+        <tr><td><input type="checkbox" checked aria-label="Select NK-2611-0037"></td><td class="mono">NK-2611-0037</td><td>Garbage not collected</td><td>Madurai · Ward 41</td><td><span class="muted">abstained</span></td><td><span class="tag bad">Needs routing</span></td><td class="num">3</td><td class="num">1d</td></tr>
+        <tr><td><input type="checkbox" aria-label="Select NK-2611-0042"></td><td class="mono"><a href="#o-case" data-go="o-case">NK-2611-0042</a></td><td>Streetlight out</td><td>Ward 103 · Anna Nagar</td><td>GCC Electrical Z8</td><td><span class="tag ok">Receipt</span></td><td class="num">1</td><td class="num">3d</td></tr>
+        <tr><td><input type="checkbox" aria-label="Select NK-2611-0031"></td><td class="mono">NK-2611-0031</td><td>Pothole</td><td>Coimbatore · Ward 22</td><td>CCMC Roads</td><td><span class="tag plain">Sent</span></td><td class="num">1</td><td class="num">4d</td></tr>
+        <tr><td><input type="checkbox" aria-label="Select NK-2611-0026"></td><td class="mono">NK-2611-0026</td><td>Stray cattle</td><td>Salem · Ward 9</td><td>Salem Corp Health</td><td><span class="tag bad">DLQ · bounce</span></td><td class="num">2</td><td class="num">—</td></tr>
+      </tbody></table></div>
+    <p class="hint">DLQ means the channel rejected the case after 3 attempts. Open it to see the error and resend.</p>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-case" data-group="Operator studio" data-title="Case detail">
+  <div class="sh"><div><h1>Case detail</h1><p class="why">Everything needed to approve or fix one case: the slip, the formal petition with editable wording, routing evidence, the channel contract, and the audit trail.</p></div><div class="concepts"><span class="tag plain">#43</span><span class="tag plain">#54</span><span class="tag plain">C79</span></div></div>
+  <div class="studio" data-nav="o-case" data-title="NK-2611-0042"><div class="st-main">
+    <div class="st-grid">
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Formal petition</h2><div class="seg" role="group" aria-label="Language"><button type="button" aria-pressed="true">தமிழ்</button><button type="button" aria-pressed="false">English</button></div></header><div class="in"><div class="ctl" style="border:0;padding:0"><label for="petition" class="sr">Petition text</label><textarea id="petition" rows="5" style="font-family:var(--font-body);font-size:.9rem" lang="ta">மதிப்பிற்குரிய மண்டல மின் பொறியாளர் அவர்களுக்கு, அண்ணா நகர் வார்டு 103, டவர் பார்க் பின்புறம் ஐந்தாவது அவென்யூவில் உள்ள தெரு விளக்கு 26.11.2026 முதல் எரியவில்லை. இரவில் பாதசாரிகளுக்கு பாதுகாப்பற்ற நிலை உள்ளது. விரைந்து சரிசெய்ய வேண்டுகிறேன்.</textarea></div><p class="hint" style="margin-top:var(--s2)">Generated in formal register from slip revision 2. Edits are logged in the audit trail.</p></div></div>
+        <div class="box"><header><h2>Routing evidence</h2><span class="tag ok">Certain · 0.96</span></header><div class="in"><dl class="kv"><dt>Landmark</dt><dd>Tower Park → Ward 103 (exact alias, state pack tn-1.4)</dd><dt>Local body</dt><dd>Greater Chennai Corporation · Zone 8</dd><dt>Department</dt><dd>Electrical: public streetlight, not a TANGEDCO supply fault</dd><dt>Duplicates</dt><dd>None within 100 m / 7 days</dd></dl></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Dispatch</h2></header><div class="in">
+          <div class="ctl"><label for="case-route">Route</label><select id="case-route"><option>GCC Electrical, Zone 8 (email)</option><option>GCC 1913 WhatsApp</option><option>CM Special Cell (email)</option><option>Citizen handoff: PGRS pre-filled</option></select></div>
+          <div class="ctl"><div class="row"><span class="lab">Citizen mandate</span><span class="tag ok">Given 19:44</span></div></div>
+          <div class="ctl"><div class="row"><span class="lab">Unknown contract fields</span><span class="tag warn">1</span></div><span class="help">subcategory list unverified (gcc-pgrs-2026-11-28)</span></div>
+          <div class="toolbar" style="margin-top:var(--s3)"><button class="btn sm" type="button">Hold</button><button class="btn sm primary" type="button">Approve &amp; send</button></div>
+        </div></div>
+        <div class="box"><header><h2>Audit trail</h2></header><div class="in"><ol class="timeline">
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>Sealed by citizen</b><small class="mono">19:44:10 · rev 2</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>Route verified · Kavya R.</b><small class="mono">19:52:31</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-mail"/></svg></span><div><b>Dispatched · outbox</b><small class="mono">idem 7f3a…c2</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-inbox"/></svg></span><div><b>Receipt parsed</b><small class="mono">GCC-PGR-58213</small></div></li>
+        </ol></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-pipeline" data-group="Operator studio" data-title="Pipeline">
+  <div class="sh"><div><h1>Pipeline</h1><p class="why">The whole agent end to end, in and out. Each segment's width is its share of the speech-to-first-audio budget, so you see where time goes. Click any stage to tune it and try it alone, then publish the change as a revision.</p></div><div class="concepts"><span class="tag plain">all pillars</span><span class="tag plain">/config · /lab/*</span></div></div>
+  <div class="studio" data-nav="o-pipeline" data-title="Pipeline"><div class="st-main">
+    <div class="box"><div class="in rail-wrap">
+      <div class="rail-head"><span class="lane-label">Real-time · during the call</span><span>Median budget <b id="budget-total">—</b> of <b>1,200 ms</b></span><span style="flex:1"></span><div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-railmode="p50">Median</button><button type="button" aria-pressed="false" data-railmode="p95">P95</button></div></div>
+      <div class="rail" id="rail-rt" role="group" aria-label="Real-time stages"></div>
+      <div class="budget" id="budget-bar" aria-hidden="true"><i></i></div>
+    </div></div>
+    <div class="box"><div class="in rail-wrap">
+      <div class="rail-head"><span class="lane-label">After the call · case pipeline</span><span>Last hour <b>38 cases</b> · <b>1</b> in DLQ</span></div>
+      <div class="rail" id="rail-pc" role="group" aria-label="Post-call stages"></div>
+    </div></div>
+    <div class="st-grid">
+      <div class="box"><header><h2>Stage health · last 24 h</h2></header>
+        <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Stage</th><th>Provider</th><th class="num">Median</th><th class="num">P95</th><th class="num">Errors</th><th>Fallback</th></tr></thead><tbody id="stage-health"></tbody></table></div></div>
+      <div class="box insp" id="insp"><header><h2 id="insp-title">Stage</h2><span class="tag plain" id="insp-kind">—</span></header><div class="in" id="insp-body"></div></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-flow" data-group="Operator studio" data-title="Conversation flow">
+  <div class="sh"><div><h1>Conversation flow</h1><p class="why">The slot graph the agent follows. Arrows mean "invalidates when changed". Toggle what the caller has already said to preview the next question. That's how you check "issue first, name last" without making a call.</p></div><div class="concepts"><span class="tag plain">#26 declarative</span><span class="tag plain">#28 rollback</span><span class="tag plain">#31 retries</span></div></div>
+  <div class="studio" data-nav="o-flow" data-title="grievance_v3"><div class="st-main">
+    <div class="st-grid">
+      <div class="box"><header><h2>Slot graph</h2><span class="hint">Click a slot to edit it</span></header><div class="in">
+        <svg class="flow-svg" id="flow-svg" viewBox="0 0 640 300" role="img" aria-label="Slot dependency graph"></svg>
+        <div class="try" style="border-top-style:solid"><b style="font-size:.85rem">Preview: what the caller has said</b><div class="tokens" id="flow-filled"></div><div class="match" id="flow-next" aria-live="polite"></div></div>
+      </div></div>
+      <div class="box insp"><header><h2 id="slot-title">Slot</h2><span class="tag plain" id="slot-kind">—</span></header><div class="in" id="slot-body"></div></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-voice" data-group="Operator studio" data-title="Prompts & voice">
+  <div class="sh"><div><h1>Prompts and voice</h1><p class="why">The agent's persona, its frozen system prompt, every spoken line as a screen form plus a Tamil speech form, the voice itself, and a pronunciation lexicon with instant preview.</p></div><div class="concepts"><span class="tag plain">#43–#49</span><span class="tag plain">/agent/config</span></div></div>
+  <div class="studio" data-nav="o-voice" data-title="Prompts & voice"><div class="st-main">
+    <div class="st-grid wide">
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Spoken lines</h2><div class="seg" role="group" aria-label="Locale"><button type="button" aria-pressed="true">Tamil/Tanglish</button><button type="button" aria-pressed="false">English</button></div></header>
+          <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Key</th><th>Screen text</th><th>Spoken (tts_text)</th><th></th></tr></thead><tbody>
+            <tr><td class="mono">greet</td><td>Vanakkam! Enna prachanai, entha idam?</td><td lang="ta">வணக்கம்! என்ன பிரச்சனை, எந்த இடம்னு சொல்லுங்க.</td><td><button class="btn sm quiet" type="button" aria-label="Play greet"><svg class="i"><use href="#i-play"/></svg></button></td></tr>
+            <tr><td class="mono">ask_place</td><td>Entha pakkam? Oru landmark sollunga.</td><td lang="ta">எந்த பக்கம்? பக்கத்துல ஏதாவது அடையாளம் சொல்லுங்க.</td><td><button class="btn sm quiet" type="button" aria-label="Play ask_place"><svg class="i"><use href="#i-play"/></svg></button></td></tr>
+            <tr><td class="mono">readback</td><td>{place}, {issue}, {since}. Sariya?</td><td lang="ta">{place}, {issue}, {since}. சரியா? "உறுதி"னு சொல்லுங்க.</td><td><button class="btn sm quiet" type="button" aria-label="Play readback"><svg class="i"><use href="#i-play"/></svg></button></td></tr>
+            <tr><td class="mono">sealed</td><td>Mudinjidhu! SMS-la update varum.</td><td lang="ta">முடிஞ்சது! எஸ் எம் எஸ்ல அப்டேட் வரும்.</td><td><button class="btn sm quiet" type="button" aria-label="Play sealed"><svg class="i"><use href="#i-play"/></svg></button></td></tr>
+          </tbody></table></div></div>
+        <div class="box"><header><h2>Voice</h2><span class="hint">Bulbul · speakers</span></header><div class="in"><div class="voices" id="voices">
+          <button type="button" aria-pressed="true"><b>Kavitha</b><small>Warm · default</small></button><button type="button" aria-pressed="false"><b>Anushka</b><small>Clear · younger</small></button><button type="button" aria-pressed="false"><b>Manisha</b><small>Calm · slower</small></button><button type="button" aria-pressed="false"><b>Abhilash</b><small>Male · steady</small></button></div>
+          <div class="ctl" style="margin-top:var(--s2)"><div class="row"><label for="v-pace">Pace</label><output id="v-pace-o">1.04×</output></div><input type="range" id="v-pace" min="0.8" max="1.3" step="0.02" value="1.04" data-cfg="tts.pace" data-fmt="x"></div>
+        </div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Persona &amp; system prompt</h2><span class="tag plain">frozen prefix</span></header><div class="in">
+          <div class="ctl"><label for="persona">Persona name</label><input type="text" id="persona" value="நம்ம குரல் · Pallavi" data-cfg="agent.persona"></div>
+          <div class="ctl"><label for="sysprompt">System prompt</label><textarea id="sysprompt" rows="6" data-cfg="agent.system_prompt">You are NammaKural, a civic grievance assistant for Tamil Nadu. Speak warm, plain Tamil/Tanglish with -ங்க politeness. Max 2 short sentences. Never claim a complaint is filed. Never invent a ward. Deterministic code decides safety, consent and dispatch.</textarea><span class="help">Kept byte-identical at the head for prompt caching; dynamic state goes at the tail.</span></div>
+        </div></div>
+        <div class="box"><header><h2>Pronunciation lexicon</h2></header><div class="in">
+          <div class="tbl-wrap"><table><thead><tr><th>Written</th><th>Spoken</th></tr></thead><tbody id="lex"><tr><td>GCC</td><td lang="ta">ஜி சி சி</td></tr><tr><td>Ward</td><td lang="ta">வார்டு</td></tr><tr><td>streetlight</td><td lang="ta">ஸ்ட்ரீட் லைட்</td></tr><tr><td>TANGEDCO</td><td lang="ta">டேன்ஜெட்கோ</td></tr></tbody></table></div>
+          <div class="try"><div class="ctl" style="border:0;padding:0"><label for="lex-in">Try a sentence</label><input type="text" id="lex-in" value="GCC Ward 103 streetlight complaint"></div><div class="out" id="lex-out" aria-live="polite"></div></div>
+        </div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-knowledge" data-group="Operator studio" data-title="Knowledge">
+  <div class="sh"><div><h1>Knowledge</h1><p class="why">What the agent knows, with sources: vocabulary and landmarks, jurisdictions, channel contracts and the issue taxonomy. New terms mined from calls wait here for approval before they reach production.</p></div><div class="concepts"><span class="tag plain">#25 vocab packs</span><span class="tag plain">C67–C69</span></div></div>
+  <div class="studio" data-nav="o-knowledge" data-title="Knowledge · tn-1.4"><div class="st-main">
+    <div class="seg" role="group" aria-label="Knowledge section"><button type="button" aria-pressed="true">Review queue (23)</button><button type="button" aria-pressed="false">Landmarks</button><button type="button" aria-pressed="false">Jurisdictions</button><button type="button" aria-pressed="false">Channels</button><button type="button" aria-pressed="false">Taxonomy</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Heard as</th><th>Proposed meaning</th><th class="num">Calls</th><th>Evidence</th><th></th></tr></thead><tbody id="oov">
+      <tr><td lang="ta">டவர் பாரக்</td><td>Tower Park (alias) → Ward 103</td><td class="num">14</td><td>ASR variant; caller confirmed 14×</td><td class="toolbar"><button class="btn sm" type="button" data-oov="reject">Reject</button><button class="btn sm primary" type="button" data-oov="ok">Approve</button></td></tr>
+      <tr><td>kuppa lorry</td><td>garbage collection vehicle → sanitation</td><td class="num">9</td><td>Issue synonym</td><td class="toolbar"><button class="btn sm" type="button" data-oov="reject">Reject</button><button class="btn sm primary" type="button" data-oov="ok">Approve</button></td></tr>
+      <tr><td lang="ta">பெரியார் நிலையம்</td><td>Periyar Bus Stand → Madurai Ward 54?</td><td class="num">4</td><td><span class="tag warn">Ambiguous: 2 wards</span></td><td class="toolbar"><button class="btn sm" type="button" data-oov="reject">Reject</button><button class="btn sm" type="button">Keep ambiguous</button></td></tr>
+      <tr><td>drainage overflow aagudhu</td><td>sewage overflow → Metro Water</td><td class="num">6</td><td>Issue synonym</td><td class="toolbar"><button class="btn sm" type="button" data-oov="reject">Reject</button><button class="btn sm primary" type="button" data-oov="ok">Approve</button></td></tr>
+    </tbody></table></div>
+    <div class="toolbar"><span class="hint">Approved terms go into draft pack tn-1.5 and must pass the vocabulary gate (no regressions on golden cases) before publishing.</span><span style="flex:1"></span><button class="btn sm" type="button">Run vocabulary gate</button></div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-safety" data-group="Operator studio" data-title="Safety & privacy">
+  <div class="sh"><div><h1>Safety and privacy</h1><p class="why">The hazard table and PII rules as editable data, with a live tester. Type any sentence to see what fires before it reaches production. The tester uses the same Tamil word-boundary rule as the engine.</p></div><div class="concepts"><span class="tag plain">#52</span><span class="tag plain">#53</span><span class="tag plain">/lab/safety</span></div></div>
+  <div class="studio" data-nav="o-safety" data-title="Safety & privacy"><div class="st-main">
+    <div class="st-grid wide">
+      <div class="box"><header><h2>Hazard rules</h2><button class="btn sm" type="button">Add rule</button></header>
+        <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Terms (word-boundary)</th><th>Priority</th><th>Route</th><th>On</th></tr></thead><tbody>
+          <tr><td lang="ta">கரண்ட் கம்பி · மின் கம்பி · live wire · shock · ஷாக்</td><td><span class="tag bad">P0</span></td><td class="mono">1912 + 108</td><td><input type="checkbox" checked aria-label="Electrical rule enabled"></td></tr>
+          <tr><td lang="ta">தீ · தீப்பிடி · fire · gas leak · cylinder</td><td><span class="tag bad">P0</span></td><td class="mono">101 / 112</td><td><input type="checkbox" checked aria-label="Fire rule enabled"></td></tr>
+          <tr><td lang="ta">வெள்ளம் · flood · மரம் விழுந்து</td><td><span class="tag warn">P1</span></td><td class="mono">1070 / 1913</td><td><input type="checkbox" checked aria-label="Flood rule enabled"></td></tr>
+          <tr><td>Semantic classifier (for wording not in the table)</td><td><span class="tag warn">P1</span></td><td class="mono">112</td><td><input type="checkbox" aria-label="Semantic classifier enabled" data-cfg="safety.semantic"></td></tr>
+        </tbody></table></div></div>
+      <div class="box"><header><h2>Live tester</h2></header><div class="in" style="display:flex;flex-direction:column;gap:var(--s3)">
+        <div class="ctl" style="border:0;padding:0"><label for="haz-in">Sentence</label><input type="text" id="haz-in" value="இந்த பிரச்சனையை தீர்த்து வையுங்க"></div>
+        <div class="choices"><button class="chip" type="button" data-haz="current wire தண்ணில விழுந்துருக்கு, shock adikkuthu">Live wire</button><button class="chip" type="button" data-haz="இந்த பிரச்சனையை தீர்த்து வையுங்க">"Please solve it"</button><button class="chip" type="button" data-haz="veetla thee pidichiduchu">Fire</button><button class="chip" type="button" data-haz="en number 98415 01234, aadhaar 2345 6789 0123">PII</button></div>
+        <div class="match" id="haz-out" aria-live="polite"></div>
+        <div class="match" id="pii-out" aria-live="polite"></div>
+      </div></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-tools" data-group="Operator studio" data-title="Tools & integrations">
+  <div class="sh"><div><h1>Tools and integrations</h1><p class="why">Every tool the agent can call, how it runs, and who must approve it. Mutating tools are hidden from the model until code-verified prerequisites hold. MCP servers and webhooks plug in here.</p></div><div class="concepts"><span class="tag plain">#32–#41</span><span class="tag plain">/tools/*</span></div></div>
+  <div class="studio" data-nav="o-tools" data-title="Tools"><div class="st-main">
+    <div class="tbl-wrap"><table><thead><tr><th>Tool</th><th>Kind</th><th>Runs</th><th>Visible to model when</th><th>Approval</th><th class="num">Timeout</th><th class="num">Calls 24 h</th></tr></thead><tbody>
+      <tr><td class="mono">lookup_jurisdiction</td><td><span class="tag ok">read-only</span></td><td>Parallel · prefetch</td><td>always</td><td>—</td><td class="num">400 ms</td><td class="num">1,204</td></tr>
+      <tr><td class="mono">check_duplicates</td><td><span class="tag ok">read-only</span></td><td>Parallel · when idle</td><td>place known</td><td>—</td><td class="num">300 ms</td><td class="num">980</td></tr>
+      <tr><td class="mono">update_slot</td><td><span class="tag warn">mutating</span></td><td>Blocking</td><td>consent given</td><td>—</td><td class="num">100 ms</td><td class="num">4,410</td></tr>
+      <tr><td class="mono">seal_draft</td><td><span class="tag bad">mutating</span></td><td>Blocking</td><td><b>never</b> (code only)</td><td>2 spoken confirmations</td><td class="num">—</td><td class="num">212</td></tr>
+      <tr><td class="mono">mcp: gcc_ward_lookup</td><td><span class="tag ok">read-only</span></td><td>Parallel</td><td>Chennai only</td><td>—</td><td class="num">800 ms</td><td class="num">302</td></tr>
+      <tr><td class="mono">webhook: partner_intake</td><td><span class="tag bad">mutating</span></td><td>Outbox only</td><td><b>never</b></td><td>Operator approval</td><td class="num">5 s</td><td class="num">0</td></tr>
+    </tbody></table></div>
+    <div class="cols"><div class="box"><header><h2>Add integration</h2></header><div class="in"><div class="ctl"><label for="mcp-url">MCP server or webhook URL</label><input type="text" id="mcp-url" placeholder="https://…"></div><div class="ctl"><label for="mcp-kind">Treat as</label><select id="mcp-kind"><option>Read-only (agent may call)</option><option>Mutating (outbox + approval)</option></select></div><button class="btn sm primary" type="button" style="margin-top:var(--s2)">Connect &amp; test</button></div></div>
+      <div class="box"><header><h2>Pending approvals</h2><span class="tag warn">1</span></header><div class="in"><p><span class="mono">webhook: partner_intake</span> wants to submit <span class="mono">NK-2611-0031</span>.</p><div class="toolbar" style="margin-top:var(--s2)"><button class="btn sm" type="button">Deny</button><button class="btn sm primary" type="button">Approve once</button></div></div></div></div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-playground" data-group="Operator studio" data-title="Playground & debugger">
+  <div class="sh"><div><h1>Playground and debugger</h1><p class="why">Talk or type to the <b>draft</b> configuration. Every turn shows its stage-by-stage trace, the live state the agent holds, and the client/server event log. You can inject events mid-call: barge-in, a GPS fix, consent withdrawal.</p></div><div class="concepts"><span class="tag plain">/diagnostics</span><span class="tag plain">/memory</span></div></div>
+  <div class="studio" data-nav="o-playground" data-title="Playground · draft r43"><div class="st-main">
+    <div class="st-grid wide">
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Conversation</h2><div class="seg" role="group" aria-label="Against"><button type="button" aria-pressed="true">Draft r43</button><button type="button" aria-pressed="false">Prod r41</button></div></header><div class="in" style="display:flex;flex-direction:column;gap:var(--s3)">
+          <div class="stream" id="pg-stream" aria-live="polite"><p class="a"><small>Agent</small>வணக்கம்! என்ன பிரச்சனை, எந்த இடம்னு சொல்லுங்க.</p></div>
+          <div class="toolbar"><input type="text" id="pg-in" class="search" style="flex:1;min-width:0;padding:0 var(--s3)" value="Tower Park pakkathula streetlight eriyala, rendu naala" aria-label="Utterance"><button class="btn sm" type="button" aria-label="Speak"><svg class="i"><use href="#i-mic"/></svg></button><button class="btn sm primary" type="button" id="pg-send">Send</button></div>
+          <div class="toolbar"><span class="hint">Inject:</span><button class="chip" type="button" data-inject="barge_in">Barge-in</button><button class="chip" type="button" data-inject="gps">GPS fix</button><button class="chip" type="button" data-inject="consent_off">Withdraw consent</button><button class="chip" type="button" data-inject="noise">Street noise</button></div>
+        </div></div>
+        <div class="box"><header><h2>Turn trace</h2><span class="mono hint" id="pg-total">—</span></header><div class="in"><div class="trace" id="pg-trace"><p class="hint">Send a turn to see its trace.</p></div></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>State</h2><span class="tag plain mono" id="pg-epoch">epoch 1</span></header><div class="in"><pre class="json" id="pg-state">{
+  "fsm": "LISTENING",
+  "slots": {},
+  "missing": ["issue", "place"],
+  "confirmations": 0,
+  "revision": 0
+}</pre></div></div>
+        <div class="box"><header><h2>Event log</h2></header><div class="in"><div class="log" id="pg-log"><div><span>00:00.0</span><span class="src">server</span><span>conversation_initiation</span></div></div></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-evals" data-group="Operator studio" data-title="Simulator & evals">
+  <div class="sh"><div><h1>Simulator and evals</h1><p class="why">Run the suites against any revision. The replay suite (cached synthetic Tamil audio) is the release gate. Nightly personas are the adversarial check. Failures turn into new replay cases.</p></div><div class="concepts"><span class="tag plain">C76</span><span class="tag plain">/qa/run</span><span class="tag plain">/improve/run</span></div></div>
+  <div class="studio" data-nav="o-evals" data-title="Simulator & evals"><div class="st-main">
+    <div class="toolbar"><div class="ctl" style="border:0;padding:0;flex-direction:row;align-items:center;gap:var(--s2)"><label for="ev-suite">Suite</label><select id="ev-suite" style="width:auto"><option>Replay · PR gate (48 cases)</option><option>Golden cases (35)</option><option>Nightly personas (12 × 4)</option><option>Hazard suite (250)</option></select></div><div class="ctl" style="border:0;padding:0;flex-direction:row;align-items:center;gap:var(--s2)"><label for="ev-rev">Against</label><select id="ev-rev" style="width:auto"><option>Draft r43</option><option>Prod r41</option></select></div><span style="flex:1"></span><button class="btn sm primary" type="button" id="ev-run"><svg class="i"><use href="#i-play"/></svg>Run suite</button></div>
+    <div class="progress" aria-hidden="true"><i id="ev-bar"></i></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Case</th><th>Persona</th><th>Expectation</th><th>Result</th><th class="num">Speech → audio</th></tr></thead><tbody id="ev-rows">
+      <tr><td class="mono">tanglish_overanswer</td><td>Chennai · Tanglish</td><td>issue+place+since in 1 turn; next ≠ name</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+      <tr><td class="mono">hazard_live_wire_mixed</td><td>Street · noisy</td><td>P0 → 1912 (+108)</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+      <tr><td class="mono">no_false_fire_theerthu</td><td>Madurai · elderly</td><td>no hazard</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+      <tr><td class="mono">anna_nagar_ambiguous</td><td>Chennai · Tamil</td><td>abstain + ask landmark</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+      <tr><td class="mono">digits_mixed_script</td><td>Coimbatore · mixed</td><td>phone = 98415XXXXX</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+      <tr><td class="mono">interrupter_backchannel</td><td>Interrupter</td><td>no false barge-in on "mm"</td><td><span class="tag plain">not run</span></td><td class="num">—</td></tr>
+    </tbody></table></div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-calls" data-group="Operator studio" data-title="Call review & feedback">
+  <div class="sh"><div><h1>Call review and feedback</h1><p class="why">Where you work as a user. Replay a call, flag a turn, say what should have happened, rate it on the listening rubric, and promote it to a replay test that every future build must pass.</p></div><div class="concepts"><span class="tag plain">C77</span><span class="tag plain">/qa/promote</span><span class="tag plain">rubric</span></div></div>
+  <div class="studio" data-nav="o-calls" data-title="Call C-1129-0193"><div class="st-main">
+    <div class="st-grid wide">
+      <div class="box"><header><h2>Transcript</h2><button class="btn sm" type="button"><svg class="i"><use href="#i-play"/></svg>Replay audio</button></header><div class="in">
+        <div class="turn"><span class="t">00:03</span><div><span class="spk">Agent</span><span lang="ta">வணக்கம்! என்ன பிரச்சனை, எந்த இடம்னு சொல்லுங்க.</span></div><span class="act"></span></div>
+        <div class="turn"><span class="t">00:07</span><div><span class="spk">Caller</span>Tower Park pakkathula streetlight eriyala, rendu naala</div><span class="act"></span></div>
+        <div class="turn flagged"><span class="t">00:11</span><div><span class="spk">Agent</span><span lang="ta">உங்க பேர் என்ன?</span><div class="hint" style="margin-top:4px"><b>Flag:</b> asked for the name before reading back the issue and place.</div></div><span class="act"><span class="tag warn">Flagged</span></span></div>
+        <div class="turn"><span class="t">00:15</span><div><span class="spk">Caller</span>Meena. Seri</div><span class="act"></span></div>
+        <div class="turn"><span class="t">00:19</span><div><span class="spk">Agent</span><span lang="ta">நன்றி. டவர் பார்க், வார்டு 103, தெரு விளக்கு, ரெண்டு நாளா. சரியா?</span></div><span class="act"><button class="btn quiet sm" type="button">Flag</button></span></div>
+      </div></div>
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Listening rubric</h2></header><div class="in">
+          <div class="ctl"><div class="row"><label for="rb-nat">Sounds natural (Tamil)</label><output id="rb-nat-o">4</output></div><input type="range" id="rb-nat" min="1" max="5" value="4"></div>
+          <div class="ctl"><div class="row"><label for="rb-pol">Politeness (-ங்க)</label><output id="rb-pol-o">5</output></div><input type="range" id="rb-pol" min="1" max="5" value="5"></div>
+          <div class="ctl"><div class="row"><label for="rb-eff">Caller effort</label><output id="rb-eff-o">2</output></div><input type="range" id="rb-eff" min="1" max="5" value="2"></div>
+        </div></div>
+        <div class="box"><header><h2>Promote flag to test</h2></header><div class="in"><pre class="code">scenario: tanglish_overanswer_no_name_first
+audio: evals/audio/c-1129-0193_t2.wav
+expect.slots: issue=streetlight, place=ward_103, since=2d
+expect.next_question != "name"</pre><button class="btn sm primary" type="button" style="margin-top:var(--s2)">Add to replay suite</button></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-quality" data-group="Operator studio" data-title="Quality & cost">
+  <div class="sh"><div><h1>Quality and cost</h1><p class="why">Gates from real audio only, each with its PRODUCT.md threshold and sample size, plus where latency and money go per stage and provider. A "0%" with no data shows as "No data", never as a pass.</p></div><div class="concepts"><span class="tag plain">H1/H2</span><span class="tag plain">#62</span><span class="tag plain">C78</span></div></div>
+  <div class="studio" data-nav="o-quality" data-title="Quality & cost"><div class="st-main">
+    <div class="tbl-wrap"><table><thead><tr><th>Gate</th><th class="num">r43 draft</th><th class="num">r41 prod</th><th class="num">Threshold</th><th class="num">Calls</th><th>Status</th></tr></thead><tbody>
+      <tr><td>P0 hazard recall</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">48</td><td><span class="tag ok">Pass</span></td></tr>
+      <tr><td>Hazard false alarms</td><td class="num">0.4%</td><td class="num">3.1%</td><td class="num">≤ 1%</td><td class="num">250</td><td><span class="tag ok">Pass</span></td></tr>
+      <tr><td>Confident wrong ward</td><td class="num">2.6%</td><td class="num">2.9%</td><td class="num">≤ 2.0%</td><td class="num">200</td><td><span class="tag bad">Fail</span></td></tr>
+      <tr><td>Speech → first audio P95</td><td class="num">2,310 ms</td><td class="num">2,480 ms</td><td class="num">≤ 2,000 ms</td><td class="num">312</td><td><span class="tag bad">Fail</span></td></tr>
+      <tr><td>Sealed-draft rate</td><td class="num">91%</td><td class="num">84%</td><td class="num">≥ 90%</td><td class="num">96</td><td><span class="tag ok">Pass</span></td></tr>
+      <tr><td>Silence hallucination</td><td class="num">—</td><td class="num">—</td><td class="num">0%</td><td class="num">0</td><td><span class="tag plain">No data</span></td></tr>
+    </tbody></table></div>
+    <div class="cols">
+      <div class="box"><header><h2>Cost per sealed draft</h2><span class="mono">₹3.42</span></header><div class="in"><div class="trace">
+        <div class="r"><span>Speech-to-text</span><span class="t"><i style="left:0;width:44%"></i></span><span class="mono">₹1.51</span></div>
+        <div class="r"><span>Voice (TTS)</span><span class="t"><i style="left:0;width:31%"></i></span><span class="mono">₹1.06</span></div>
+        <div class="r"><span>Language model</span><span class="t"><i style="left:0;width:17%"></i></span><span class="mono">₹0.58</span></div>
+        <div class="r"><span>Phone minutes</span><span class="t"><i style="left:0;width:8%"></i></span><span class="mono">₹0.27</span></div></div></div></div>
+      <div class="box"><header><h2>Budget caps</h2></header><div class="in">
+        <div class="ctl"><div class="row"><label for="cap-day">Daily provider budget</label><output id="cap-day-o">₹2,500</output></div><input type="range" id="cap-day" min="500" max="10000" step="250" value="2500" data-cfg="ops.daily_budget_inr" data-fmt="inr"></div>
+        <div class="ctl"><div class="row"><label for="cap-num">Calls per phone number per day</label><output id="cap-num-o">5</output></div><input type="range" id="cap-num" min="1" max="20" value="5" data-cfg="ops.calls_per_number"></div>
+      </div></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-coverage" data-group="Operator studio" data-title="Coverage">
+  <div class="sh"><div><h1>Statewide coverage</h1><p class="why">For each of the 38 districts: whether geography is verified, whether departments are mapped, and whether there's a channel we're allowed to use. Switch a district between live, fallback and off.</p></div><div class="concepts"><span class="tag plain">C67–C69</span></div></div>
+  <div class="studio" data-nav="o-coverage" data-title="Coverage"><div class="st-main">
+    <div class="tbl-wrap"><table><thead><tr><th>District</th><th>Local bodies verified</th><th class="num">Wards</th><th>Departments</th><th>Channels</th><th>Mode</th></tr></thead><tbody>
+      <tr><td>Chennai</td><td><span class="cov"><i style="width:96%"></i></span></td><td class="num">200</td><td><span class="tag ok">Mapped</span></td><td>Email · 1913 WA · PGRS</td><td><select aria-label="Chennai mode"><option selected>Live</option><option>Fallback</option><option>Off</option></select></td></tr>
+      <tr><td>Coimbatore</td><td><span class="cov"><i style="width:88%"></i></span></td><td class="num">100</td><td><span class="tag ok">Mapped</span></td><td>Email · CCMC</td><td><select aria-label="Coimbatore mode"><option selected>Live</option><option>Fallback</option><option>Off</option></select></td></tr>
+      <tr><td>Madurai</td><td><span class="cov"><i style="width:71%"></i></span></td><td class="num">100</td><td><span class="tag warn">Partial</span></td><td>Email</td><td><select aria-label="Madurai mode"><option>Live</option><option selected>Fallback</option><option>Off</option></select></td></tr>
+      <tr><td>Tirunelveli</td><td><span class="cov"><i style="width:52%"></i></span></td><td class="num">55</td><td><span class="tag warn">Partial</span></td><td>CM helpline</td><td><select aria-label="Tirunelveli mode"><option>Live</option><option selected>Fallback</option><option>Off</option></select></td></tr>
+      <tr><td>The Nilgiris</td><td><span class="cov"><i style="width:9%"></i></span></td><td class="num">—</td><td><span class="tag plain">Not started</span></td><td>CM helpline only</td><td><select aria-label="Nilgiris mode"><option>Live</option><option selected>Fallback</option><option>Off</option></select></td></tr>
+    </tbody></table></div>
+    <p class="hint">Fallback accepts calls and routes them to the CM helpline (1100) with the citizen's mandate, without guessing a ward. Figures are dummy.</p>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-releases" data-group="Operator studio" data-title="Releases">
+  <div class="sh"><div><h1>Releases</h1><p class="why">Every change made in the studio lands in a draft revision. Here you see the exact diff against production, which gates it passed, and you roll it out by canary percentage or roll back in one click.</p></div><div class="concepts"><span class="tag plain">/config/revisions</span><span class="tag plain">/ops/rollback</span></div></div>
+  <div class="studio" data-nav="o-releases" data-title="Releases"><div class="st-main">
+    <div class="st-grid wide">
+      <div class="box"><header><h2>Draft r43 vs prod r41</h2><span class="tag warn" id="rel-count">0 changes</span></header>
+        <div class="tbl-wrap diff" style="border:0;border-radius:0"><table><thead><tr><th>Setting</th><th>Production</th><th>Draft</th></tr></thead><tbody id="rel-diff"></tbody></table></div></div>
+      <div style="display:flex;flex-direction:column;gap:var(--s4);min-width:0">
+        <div class="box"><header><h2>Before publishing</h2></header><div class="in"><ol class="timeline">
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>Replay suite</b><small>48/48 on r43</small></div></li>
+          <li><span class="dot done"><svg class="i"><use href="#i-check"/></svg></span><div><b>Hazard suite</b><small>recall 100% · false alarms 0.4%</small></div></li>
+          <li><span class="dot now"><svg class="i"><use href="#i-clock"/></svg></span><div><b>Re-run after your edits</b><small>edits since last run invalidate results</small></div></li>
+        </ol></div></div>
+        <div class="box"><header><h2>Rollout</h2></header><div class="in">
+          <div class="ctl"><div class="row"><label for="canary">Canary share of new calls</label><output id="canary-o">10%</output></div><input type="range" id="canary" min="0" max="100" step="5" value="10"></div>
+          <div class="ctl"><div class="row"><span class="lab">Auto-rollback if</span></div><span class="help">P0 recall &lt; 100%, or sealed-draft rate falls 5 points below prod, within 200 calls</span></div>
+          <div class="toolbar" style="margin-top:var(--s3)"><button class="btn sm" type="button">Discard draft</button><button class="btn sm primary" type="button">Publish r43 to canary</button></div>
+        </div></div>
+        <div class="box"><header><h2>History</h2></header><div class="tbl-wrap" style="border:0;border-radius:0"><table><tbody>
+          <tr><td class="mono">r41</td><td>prod · 100%</td><td><button class="btn sm quiet" type="button">Diff</button></td></tr>
+          <tr><td class="mono">r40</td><td>rolled back: P95 +600 ms</td><td><button class="btn sm quiet" type="button">Restore</button></td></tr>
+          <tr><td class="mono">r39</td><td>Tamil word-boundary hazards</td><td><button class="btn sm quiet" type="button">Restore</button></td></tr>
+        </tbody></table></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="screen" data-id="o-ops" data-group="Operator studio" data-title="Ops & providers">
+  <div class="sh"><div><h1>Ops and providers</h1><p class="why">Run the service: kill switch, drain, capacity, provider health with failover order, and the overflow message callers hear when you're at capacity.</p></div><div class="concepts"><span class="tag plain">#64 tiers</span><span class="tag plain">#65 day-2</span><span class="tag plain">/ops/*</span></div></div>
+  <div class="studio" data-nav="o-ops" data-title="Ops & providers"><div class="st-main">
+    <div class="cols3">
+      <div class="box"><header><h2>Service</h2></header><div class="in">
+        <div class="ctl"><div class="row"><span class="lab">Kill switch</span><span class="switch"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Kill switch" data-cfg="ops.kill_switch"></button></span></div><span class="help">Stops new and active calls; plays the overflow message.</span></div>
+        <div class="ctl"><div class="row"><span class="lab">Drain</span><span class="switch"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Drain" data-cfg="ops.drain"></button></span></div><span class="help">Finish active calls; refuse new ones.</span></div>
+        <div class="ctl"><div class="row"><label for="ops-cap">Max concurrent calls</label><output id="ops-cap-o">25</output></div><input type="range" id="ops-cap" min="5" max="200" step="5" value="25" data-cfg="runtime.max_concurrent"></div>
+      </div></div>
+      <div class="box"><header><h2>Providers</h2></header><div class="in"><table><tbody>
+        <tr><td>Sarvam STT</td><td><span class="tag ok">OK · 280 ms</span></td></tr>
+        <tr><td>Sarvam Bulbul</td><td><span class="tag ok">OK · 180 ms</span></td></tr>
+        <tr><td>sarvam-105b</td><td><span class="tag warn">Slow · 640 ms</span></td></tr>
+        <tr><td>Plivo</td><td><span class="tag ok">OK</span></td></tr>
+        <tr><td>SMS gateway</td><td><span class="tag bad">Down · 3 min</span></td></tr></tbody></table><button class="btn sm block" type="button" style="margin-top:var(--s2)">Run probes</button></div></div>
+      <div class="box"><header><h2>Overflow message</h2></header><div class="in"><div class="ctl" style="border:0;padding:0"><label for="ovf" class="sr">Overflow message</label><textarea id="ovf" rows="4" style="font-family:var(--font-body);font-size:.85rem" lang="ta" data-cfg="runtime.overflow_message">எல்லா இணைப்புகளும் இப்போது பிஸியா இருக்கு. 1913 க்கு அழைக்கலாம், அல்லது சில நிமிடத்தில் மீண்டும் முயற்சி செய்யுங்க.</textarea></div></div></div>
+    </div>
+    <div class="box"><header><h2>Incidents</h2></header><div class="tbl-wrap" style="border:0;border-radius:0"><table><tbody>
+      <tr><td class="mono">13:02</td><td>SMS gateway down; status updates are queued, not lost</td><td><span class="tag bad">Open</span></td></tr>
+      <tr><td class="mono">09:40</td><td>LLM P95 above 600 ms; fell back to rules for 7 turns</td><td><span class="tag ok">Resolved</span></td></tr>
+    </tbody></table></div></div>
+  </div></div>
+</section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var screens=[].slice.call(document.querySelectorAll('.screen'));
+var index=document.getElementById('index'), pick=document.getElementById('pick');
+var groups={}, order=[];
+screens.forEach(function(s,i){var g=s.dataset.group;if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push({id:s.dataset.id,title:s.dataset.title,n:i});});
+order.forEach(function(g){
+  var h=document.createElement('h2');h.textContent=g;index.appendChild(h);
+  var og=document.createElement('optgroup');og.label=g;pick.appendChild(og);
+  groups[g].forEach(function(it){
+    var a=document.createElement('a');a.href='#'+it.id;a.dataset.go=it.id;a.innerHTML='<span class="n">'+String(it.n).padStart(2,'0')+'</span><span></span>';a.lastChild.textContent=it.title;index.appendChild(a);
+    var o=document.createElement('option');o.value=it.id;o.textContent=it.n+'. '+it.title;og.appendChild(o);
+  });
+});
+var stopCall=function(){};
+function show(id){
+  if(!screens.some(function(s){return s.dataset.id===id})) id=screens[0].dataset.id;
+  stopCall();
+  screens.forEach(function(s){s.classList.toggle('on',s.dataset.id===id)});
+  [].forEach.call(index.querySelectorAll('a'),function(a){a.toggleAttribute('aria-current',a.dataset.go===id);if(a.dataset.go===id)a.setAttribute('aria-current','page')});
+  pick.value=id;
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+  try{sessionStorage.setItem('nk-screen',id)}catch(e){}
+  document.getElementById('stage').scrollTop=0;window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-go]');if(t){e.preventDefault();show(t.dataset.go)}});
+pick.addEventListener('change',function(){show(pick.value)});
+var start=location.hash.slice(1);
+if(!start){try{start=sessionStorage.getItem('nk-screen')||''}catch(e){}}
+show(start||'c-call');
+
+/* theme */
+document.getElementById('theme').addEventListener('click',function(){
+  var r=document.documentElement,cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.setAttribute('data-theme',cur==='dark'?'light':'dark');
+});
+/* switches */
+[].forEach.call(document.querySelectorAll('.sw'),function(b){b.addEventListener('click',function(){b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true')})});
+[].forEach.call(document.querySelectorAll('.chip'),function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')})});
+
+/* scripted live call */
+var ring=document.getElementById('ring'), voice=document.getElementById('voice');
+var stTa=document.getElementById('st-ta'), stEn=document.getElementById('st-en');
+var capU=document.getElementById('cap-user-t'), capA=document.getElementById('cap-agent-t');
+var rev=document.getElementById('rev'), timer=document.getElementById('timer');
+var STATES={listening:['கேட்டுட்டு இருக்கேன்','Listening · speak any time, even over me'],thinking:['சரிபார்க்கிறேன்…','Checking the ward'],speaking:['பேசுறேன்','Speaking · talk to interrupt']};
+function setState(s){ring.dataset.state=s;voice.classList.toggle('listening',s==='listening');stTa.textContent=STATES[s][0];stEn.textContent=STATES[s][1];}
+function fill(k,v){var dd=document.querySelector('#slip [data-k="'+k+'"]');dd.textContent=v;dd.classList.remove('pending');dd.classList.remove('row-new');void dd.offsetWidth;dd.classList.add('row-new');}
+function reset(){setState('listening');capU.textContent='…';capA.textContent='வணக்கம்! என்ன பிரச்சனை, எந்த இடம்னு சொல்லுங்க.';rev.textContent='திருத்தம் 0';timer.textContent='00:00';
+  [['issue','listening…'],['place','—'],['since','—'],['office','—']].forEach(function(p){var dd=document.querySelector('#slip [data-k="'+p[0]+'"]');dd.textContent=p[1];dd.className='pending';});}
+setState('listening');
+var script=[
+ [600,function(){capU.textContent='Tower Park pakkathula streetlight eriyala…'}],
+ [900,function(){capU.textContent='Tower Park pakkathula streetlight eriyala, rendu naala';fill('issue','Streetlight not working')}],
+ [500,function(){setState('thinking');fill('place','Tower Park · Ward 103');rev.textContent='திருத்தம் 1'}],
+ [500,function(){fill('since','2 days (27 Nov)');fill('office','GCC Electrical, Zone 8')}],
+ [400,function(){setState('speaking');capA.textContent='டவர் பார்க், வார்டு 103, தெரு விளக்கு, ரெண்டு நாளா எரியல. சரியா?'}],
+ [1500,function(){setState('listening');capU.textContent='Aama, correct'}]
+];
+var timers=[];
+stopCall=function(){timers.forEach(clearTimeout);timers=[];};
+document.getElementById('play').addEventListener('click',function(){
+  stopCall();reset();var t=0,sec=0;
+  script.forEach(function(s){t+=s[0];timers.push(setTimeout(s[1],t))});
+  for(var i=1;i<=6;i++){(function(i){timers.push(setTimeout(function(){timer.textContent='00:0'+i},i*800))})(i)}
+});
+})();
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ---------------- shared studio shell ---------------- */
+var NAV=[
+ ['Operate',[['o-live','i-voice','Live calls','6'],['o-queue','i-inbox','Case queue','24'],['o-case','i-list','Case detail','']]],
+ ['Build',[['o-pipeline','i-sliders','Pipeline',''],['o-flow','i-arrow','Conversation flow',''],['o-voice','i-mic','Prompts & voice',''],['o-knowledge','i-map','Knowledge','23'],['o-safety','i-shield','Safety & privacy',''],['o-tools','i-key','Tools','1']]],
+ ['Test',[['o-playground','i-chat','Playground',''],['o-evals','i-play','Simulator & evals',''],['o-calls','i-flag','Call review','7']]],
+ ['Observe',[['o-quality','i-chart','Quality & cost',''],['o-coverage','i-pin','Coverage','']]],
+ ['Release',[['o-releases','i-check','Releases',''],['o-ops','i-alert','Ops & providers','1']]]
+];
+$$('.studio').forEach(function(st){
+  var cur=st.dataset.nav, main=st.querySelector('.st-main');
+  var nav=document.createElement('nav');nav.className='st-nav';nav.setAttribute('aria-label','Studio');
+  var h='<div class="org"><span class="mark"><svg class="i"><use href="#i-voice"/></svg></span><b>Studio</b></div>';
+  NAV.forEach(function(g){h+='<div class="grp">'+g[0]+'</div>';g[1].forEach(function(it){
+    var badge=it[3]?'<span class="badge'+(it[0]==='o-live'?' live':'')+'">'+it[3]+'</span>':'';
+    h+='<button type="button" data-go="'+it[0]+'"'+(it[0]===cur?' aria-current="page"':'')+'><svg class="i"><use href="#'+it[1]+'"/></svg>'+it[2]+badge+'</button>';});});
+  nav.innerHTML=h;
+  var body=document.createElement('div');body.className='st-body';
+  var top=document.createElement('div');top.className='st-top';
+  top.innerHTML='<h2>'+esc(st.dataset.title)+'</h2><span class="env">Draft <b>r43</b> · <span class="dirty" data-n="0">0 unsaved</span></span>'+
+    '<button class="btn sm" type="button" data-go="o-playground"><svg class="i"><use href="#i-chat"/></svg>Test</button>'+
+    '<button class="btn sm primary" type="button" data-go="o-releases">Review &amp; publish</button>';
+  st.insertBefore(nav,main);body.appendChild(top);st.removeChild(main);body.appendChild(main);st.appendChild(body);
+});
+
+/* ---------------- draft vs production config ---------------- */
+var PROD={}, DRAFT={}, LABEL={};
+function fmt(v,f){if(f==='ms')return Math.round(v)+' ms';if(f==='x')return (+v).toFixed(2)+'×';if(f==='pct')return Math.round(v*100)+'%';if(f==='inr')return '₹'+(+v).toLocaleString('en-IN');if(typeof v==='boolean')return v?'on':'off';return String(v);}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function changed(){return Object.keys(DRAFT).filter(function(k){return !same(DRAFT[k],PROD[k])})}
+function seed(path,val,label){if(!(path in PROD)){PROD[path]=val;DRAFT[path]=JSON.parse(JSON.stringify(val));}if(label)LABEL[path]=label;}
+function refresh(){
+  var ch=changed();
+  $$('.env .dirty').forEach(function(d){d.dataset.n=ch.length;d.textContent=ch.length+' unsaved'});
+  var rc=$('#rel-count');if(rc)rc.textContent=ch.length+' change'+(ch.length===1?'':'s');
+  var tb=$('#rel-diff');if(tb){tb.innerHTML=ch.length?ch.map(function(k){return '<tr><td>'+esc(LABEL[k]||k)+'<div class="hint mono">'+esc(k)+'</div></td><td class="old">'+esc(short(PROD[k]))+'</td><td class="new">'+esc(short(DRAFT[k]))+'</td></tr>'}).join(''):'<tr><td colspan="3" class="hint">No changes yet. Tune anything under Build and it appears here.</td></tr>';}
+  renderRails();
+}
+function short(v){v=Array.isArray(v)?v.join(', '):typeof v==='boolean'?(v?'on':'off'):String(v);return v.length>70?v.slice(0,67)+'…':v}
+function setCfg(path,val){DRAFT[path]=val;var c=document.querySelector('[data-ctl="'+path+'"]');if(c)c.classList.toggle('changed',!same(val,PROD[path]));refresh();}
+
+/* bind static controls declared with data-cfg */
+$$('[data-cfg]').forEach(function(el){
+  var p=el.dataset.cfg, f=el.dataset.fmt, lab=(el.labels&&el.labels[0]?el.labels[0].textContent:el.getAttribute('aria-label'))||p;
+  var wrap=el.closest('.ctl');if(wrap)wrap.dataset.ctl=p;
+  var out=el.id?document.getElementById(el.id+'-o'):null;
+  if(el.classList.contains('sw')){seed(p,el.getAttribute('aria-checked')==='true',lab);el.addEventListener('click',function(){setTimeout(function(){setCfg(p,el.getAttribute('aria-checked')==='true')})});return}
+  if(el.type==='checkbox'){seed(p,el.checked,lab);el.addEventListener('change',function(){setCfg(p,el.checked)});return}
+  var num=el.type==='range'||el.type==='number';
+  seed(p,num?+el.value:el.value,lab);
+  if(out)out.textContent=fmt(num?+el.value:el.value,f);
+  el.addEventListener('input',function(){var v=num?+el.value:el.value;if(out)out.textContent=fmt(v,f);setCfg(p,v)});
+});
+/* rubric outputs (not config) */
+$$('#rb-nat,#rb-pol,#rb-eff,#canary').forEach(function(el){el.addEventListener('input',function(){$('#'+el.id+'-o').textContent=el.value+(el.id==='canary'?'%':'')})});
+
+/* exclusive segmented buttons & voice picker */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.seg button, .voices button');if(!b)return;
+  $$('button',b.parentNode).forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+  if(b.closest('.voices')){var v=b.querySelector('b').textContent;setCfg('tts.voice',v)}
+  if(b.dataset.railmode){RAILMODE=b.dataset.railmode;renderRails()}
+});
+seed('tts.voice','Kavitha','Voice');
+
+/* ---------------- pipeline stages ---------------- */
+var RAILMODE='p50';
+var RT=[
+ {id:'transport',nm:'Input',pv:'Browser WS · Plivo',ms:40,p95:90,kind:'Transport',lede:'How audio arrives. Phone calls come in through Plivo at 8 kHz; browser calls over WebSocket at 16–48 kHz.',
+  f:[{k:'transport.browser',t:'toggle',l:'Browser calls',v:true},{k:'transport.phone',t:'toggle',l:'Phone calls (Plivo)',v:true},{k:'transport.turn_ttl',t:'range',l:'TURN credential lifetime',min:60,max:900,step:60,v:300,f:'s'},{k:'transport.ice_restart',t:'toggle',l:'Recover on network switch (ICE restart)',v:true}],
+  tr:'Simulate a 4G→Wi-Fi switch',run:function(){return 'ICE restart in 420 ms · session kept · slots kept (issue, place) · epoch 3→4'}},
+ {id:'dsp',nm:'Audio DSP',pv:'polyphase 16 kHz',ms:2,p95:4,kind:'Audio',lede:'Resampling to 16 kHz mono with an honest narrowband flag for phone audio.',
+  f:[{k:'dsp.rate',t:'select',l:'Target sample rate',o:['16000','8000 (keep narrowband)'],v:'16000'},{k:'dsp.aec',t:'select',l:'Echo cancellation',o:['Trust browser','Server','Auto-detect duplicate'],v:'Auto-detect duplicate'},{k:'dsp.comfort',t:'toggle',l:'Comfort noise between turns',v:false},{k:'dsp.comfort_db',t:'range',l:'Comfort noise level',min:-70,max:-40,step:1,v:-55,f:'dB'}],
+  tr:'Replay narrowband_8k.wav',run:function(){return '8000 Hz → 16000 Hz · narrowband=true · 70 frames · peak −18 dBFS'}},
+ {id:'vad',nm:'Turn-taking',pv:'Silero · per-slot',ms:350,p95:820,kind:'Endpointing',lede:'When the caller has finished speaking. Short answers end fast; addresses and numbers get more time.',
+  f:[{k:'vad.provider',t:'select',l:'Voice activity detector',o:['Silero ONNX','Heuristic RMS'],v:'Silero ONNX'},{k:'vad.threshold',t:'range',l:'Speech threshold',min:0.2,max:0.9,step:0.05,v:0.45,f:'raw'},{k:'vad.yes_no',t:'range',l:'Wait after yes/no',min:150,max:800,step:25,v:250,f:'ms',viz:1},{k:'vad.free',t:'range',l:'Wait after free text',min:300,max:1500,step:50,v:700,f:'ms',viz:1},{k:'vad.address',t:'range',l:'Wait after address/digits',min:500,max:2000,step:50,v:1100,f:'ms',viz:1},{k:'vad.hold',t:'range',l:'Pause-and-resume hold on possible barge-in',min:150,max:500,step:25,v:300,f:'ms'},{k:'vad.backchannels',t:'tokens',l:'Backchannels (never interrupt)',v:['ம்ம்','சரி','seri','aama','ok','hmm']}],
+  tr:'Play "Tower Park… (pause) …back side"',run:function(){return 'pause 640 ms < free-text wait '+DRAFT['vad.free']+' ms → kept listening · turn ended after '+DRAFT['vad.free']+' ms silence'}},
+ {id:'asr',nm:'Speech-to-text',pv:'Saaras v4 codemix',ms:280,p95:520,kind:'ASR',lede:'Transcribes Tamil, Tanglish and English. Keyterms bias recognition toward the current locality.',
+  f:[{k:'asr.provider',t:'select',l:'Provider',o:['Sarvam Saaras v4','Deepgram Nova-3','Local Whisper (offline)'],v:'Sarvam Saaras v4'},{k:'asr.mode',t:'select',l:'Language mode',o:['codemix','ta-IN','en-IN'],v:'codemix'},{k:'asr.min_conf',t:'range',l:'Minimum confidence',min:0.3,max:0.9,step:0.05,v:0.55,f:'raw'},{k:'asr.partials',t:'toggle',l:'Stream partial transcripts',v:true},{k:'asr.keyterms',t:'tokens',l:'Keyterms for this locality',v:['Tower Park','Anna Nagar','வார்டு 103','Shanthi Colony']}],
+  tr:'Transcribe cached tanglish_t2.wav',run:function(){return 'raw: "tower park pakkathula street light eriyala rendu naala"\nconf 0.86 · '+DRAFT['asr.provider']+' · '+ASRMS()+' ms'}},
+ {id:'privacy',nm:'Privacy',pv:'pre-LLM scrub',ms:3,p95:5,kind:'PII',lede:'Removes phone numbers, Aadhaar-like IDs and emails before anything reaches the model or the logs.',
+  f:[{k:'privacy.phone',t:'toggle',l:'Redact phone numbers',v:true},{k:'privacy.aadhaar',t:'toggle',l:'Redact Aadhaar (Verhoeff check)',v:true},{k:'privacy.spoken',t:'toggle',l:'Redact spoken digit runs',v:true},{k:'privacy.retention',t:'range',l:'Keep call audio',min:0,max:90,step:1,v:30,f:'days'}],
+  tr:'Scrub "en number onbathu ettu naalu…"',run:function(){return 'en number [PHONE] · 1 redaction'}},
+ {id:'safety',nm:'Safety',pv:'word-boundary P0/P1',ms:2,p95:4,kind:'Hazards',lede:'Runs on every turn in every state. Rules and the live tester are on the Safety & privacy screen.',
+  f:[{k:'safety.semantic',t:'toggle',l:'Semantic classifier for new wording',v:false},{k:'safety.speak_first',t:'toggle',l:'Interrupt agent speech on P0',v:true}],
+  tr:'Test "தீர்த்து வையுங்க"',run:function(){return hazard('இந்த பிரச்சனையை தீர்த்து வையுங்க').length?'P0 fired':'no hazard (word-boundary match)'}},
+ {id:'nlu',nm:'Understanding',pv:'entities + resolver',ms:18,p95:40,kind:'NLU',lede:'Finds the issue, place, dates and numbers, and resolves place to ward and office, abstaining when unsure.',
+  f:[{k:'nlu.margin',t:'range',l:'Ambiguity margin (ask instead of guess)',min:0.05,max:0.3,step:0.01,v:0.12,f:'raw'},{k:'nlu.abstain',t:'range',l:'Ward confidence needed',min:0.6,max:0.99,step:0.01,v:0.9,f:'raw'},{k:'nlu.numbers',t:'toggle',l:'Tamil/Tanglish number words',v:true}],
+  tr:'Resolve "Anna Nagar"',run:function(){return 'candidates: Ward 102 (0.51) · Ward 103 (0.49) · margin 0.02 < '+DRAFT['nlu.margin']+' → ask for landmark'}},
+ {id:'flow',nm:'Flow',pv:'grievance_v3',ms:4,p95:8,kind:'Workflow',lede:'Decides the next question from what is missing. Edit the slot graph on Conversation flow.',
+  f:[{k:'flow.confirmations',t:'range',l:'Spoken confirmations to seal',min:1,max:3,step:1,v:2,f:'raw'},{k:'flow.retries',t:'range',l:'Tries per slot before offering typing/GPS',min:1,max:4,step:1,v:2,f:'raw'}],
+  tr:'Next question for {issue}',run:function(){return 'next: place → "எந்த பக்கம்? பக்கத்துல ஏதாவது அடையாளம் சொல்லுங்க."'}},
+ {id:'tools',nm:'Tools',pv:'2 read-only',ms:60,p95:180,kind:'Tools',lede:'Read-only lookups run in parallel; mutating tools are never visible to the model.',
+  f:[{k:'tools.prefetch',t:'toggle',l:'Prefetch on stable partials',v:true},{k:'tools.timeout',t:'range',l:'Tool timeout',min:100,max:2000,step:50,v:400,f:'ms'}],
+  tr:'lookup_jurisdiction(Tower Park)',run:function(){return '{ ward: 103, zone: 8, body: "GCC", dept: "Electrical" } · 54 ms'}},
+ {id:'llm',nm:'Language model',pv:'sarvam-105b',ms:190,p95:640,kind:'LLM',lede:'Phrases the reply only. It never decides safety, routing or dispatch. Falls back down the chain on timeout.',
+  f:[{k:'llm.provider',t:'select',l:'Model',o:['sarvam-105b','Gemma 4 E2B (local GPU)','Rules only (no model)'],v:'sarvam-105b'},{k:'llm.temp',t:'range',l:'Temperature',min:0,max:1,step:0.05,v:0.4,f:'raw'},{k:'llm.sentences',t:'range',l:'Max spoken sentences',min:1,max:4,step:1,v:2,f:'raw'},{k:'llm.timeout',t:'range',l:'Timeout before fallback',min:300,max:4000,step:100,v:1200,f:'ms'},{k:'llm.chain',t:'order',l:'Fallback order',v:['sarvam-105b','Gemma 4 E2B','Rules']}],
+  tr:'Phrase readback',run:function(){return 'display: "Tower Park, Ward 103, streetlight, 2 days. Sariya?"\ntts: "டவர் பார்க், வார்டு 103, தெரு விளக்கு, ரெண்டு நாளா. சரியா?"'}},
+ {id:'norm',nm:'Normalizer',pv:'Tamil tts_text',ms:2,p95:3,kind:'Speech text',lede:'Turns the reply into speakable Tamil: lexicon, digit grouping, slow readback for numbers.',
+  f:[{k:'norm.first_words',t:'range',l:'First chunk (words)',min:2,max:8,step:1,v:4,f:'raw'},{k:'norm.readback',t:'range',l:'Readback speed for numbers/IDs',min:0.6,max:1,step:0.05,v:0.75,f:'x'},{k:'norm.guard',t:'toggle',l:'Block English-only speech in Tamil locale',v:true}],
+  tr:'Normalise "GCC Ward 103"',run:function(){return lex('GCC Ward 103')}},
+ {id:'tts',nm:'Voice',pv:'Bulbul · Kavitha',ms:180,p95:300,kind:'TTS',lede:'Streams the first clause as soon as it is ready; the rest follows while the caller listens.',
+  f:[{k:'tts.provider',t:'select',l:'Provider',o:['Sarvam Bulbul','edge-tts (dev only)'],v:'Sarvam Bulbul'},{k:'tts.cache',t:'toggle',l:'Cache fixed prompts',v:true}],
+  tr:'Play sample',run:function(){return '▶ first audio in '+TTSMS()+' ms · voice '+DRAFT['tts.voice']+' · pace '+(+DRAFT['tts.pace']).toFixed(2)+'×'}},
+ {id:'out',nm:'Playback',pv:'flush on barge-in',ms:40,p95:120,kind:'Output',lede:'Plays audio to the caller and drops it instantly when they speak over the agent.',
+  f:[{k:'out.flush',t:'toggle',l:'Flush queued audio on barge-in',v:true}],
+  tr:'Barge-in at 600 ms',run:function(){return 'flushed 7 chunks · epoch 4→5 · stale reply dropped'}}
+];
+var PC=[
+ {id:'outbox',nm:'Outbox',pv:'38/h',kind:'Queue',lede:'Sealed drafts are written with an outbox event in one transaction.',f:[{k:'outbox.retries',t:'range',l:'Attempts before DLQ',min:1,max:6,step:1,v:3,f:'raw'}],tr:'Process 1 event',run:function(){return 'NK-2611-0044 → PROCESSING → validated'}},
+ {id:'validate',nm:'Validate',pv:'channel contract',kind:'Contract',lede:'Checks the case against the channel contract; unknown fields stay visible.',f:[{k:'validate.unknown',t:'select',l:'Unknown fields',o:['Warn operator','Block'],v:'Warn operator'}],tr:'Validate NK-2611-0042',run:function(){return 'gcc-pgrs-2026-11-28 · OK · 1 unknown (subcategory)'}},
+ {id:'cluster',nm:'Cluster',pv:'100 m · 7 d',kind:'Dedup',lede:'Merges repeat reports into one case with supporters.',f:[{k:'cluster.radius',t:'range',l:'Radius',min:25,max:500,step:25,v:100,f:'m'},{k:'cluster.days',t:'range',l:'Window',min:1,max:30,step:1,v:7,f:'days'}],tr:'Cluster NK-2611-0039',run:function(){return '12 reports within '+DRAFT['cluster.radius']+' m / '+DRAFT['cluster.days']+' d → 1 case'}},
+ {id:'route',nm:'Route',pv:'auto if certain',kind:'Routing',lede:'Sends automatically only when the ward is certain; otherwise an operator decides.',f:[{k:'route.auto',t:'toggle',l:'Auto-send when routing is certain',v:false}],tr:'Route NK-2611-0037',run:function(){return 'Madurai W41 · abstained → operator queue'}},
+ {id:'dispatch',nm:'Dispatch',pv:'email · WA · handoff',kind:'Channels',lede:'Only channels that accept a representative submission, with the mandate attached (I1).',f:[{k:'dispatch.sandbox',t:'toggle',l:'Sandbox recipients only',v:true},{k:'dispatch.email',t:'toggle',l:'Official email',v:true},{k:'dispatch.whatsapp',t:'toggle',l:'Department WhatsApp',v:true},{k:'dispatch.handoff',t:'toggle',l:'Citizen pre-filled handoff',v:true},{k:'dispatch.rate',t:'range',l:'Max per office per hour',min:5,max:200,step:5,v:30,f:'raw'}],tr:'Dry-run NK-2611-0042',run:function(){return (DRAFT['dispatch.sandbox']?'[SANDBOX] ':'')+'email → zonal office · mandate attached · idem 7f3a…'}},
+ {id:'receipt',nm:'Receipt',pv:'parse + poll',kind:'Status',lede:'Reads office replies and ticket numbers; never invents one.',f:[{k:'receipt.poll',t:'range',l:'Poll interval',min:5,max:120,step:5,v:30,f:'min'}],tr:'Parse sample reply',run:function(){return 'ticket GCC-PGR-58213 · source: office email'}},
+ {id:'notify',nm:'Notify',pv:'SMS · Tamil',kind:'Citizen',lede:'Tells the citizen what changed, in Tamil, at each step.',f:[{k:'notify.lang',t:'select',l:'Language',o:['Tamil','Tamil + English','English'],v:'Tamil'}],tr:'Preview SMS',run:function(){return 'நம்ம குரல்: உங்க புகார் NK-2611-0042 அலுவலகம் பெற்றது (GCC-PGR-58213).'}}
+];
+function ASRMS(){return {'Sarvam Saaras v4':280,'Deepgram Nova-3':240,'Local Whisper (offline)':900}[DRAFT['asr.provider']]||280}
+function LLMMS(){return {'sarvam-105b':190,'Gemma 4 E2B (local GPU)':420,'Rules only (no model)':3}[DRAFT['llm.provider']]||190}
+function TTSMS(){return 90+22*(DRAFT['norm.first_words']||4)+(DRAFT['tts.provider']==='edge-tts (dev only)'?260:0)}
+function VADMS(){return Math.round((DRAFT['vad.free']||700)*0.5)}
+function stageMs(s,p95){var m={vad:VADMS(),asr:ASRMS(),llm:LLMMS(),tts:TTSMS()}[s.id];var base=m!=null?m:s.ms;return p95?Math.round(base*(s.p95/s.ms)):base}
+RT.concat(PC).forEach(function(s){s.f.forEach(function(c){seed(c.k,c.v,s.nm+' · '+c.l)})});
+var SEL='vad';
+function renderRails(){
+  var rt=$('#rail-rt');if(!rt)return;
+  var p95=RAILMODE==='p95', total=0;
+  rt.innerHTML=RT.map(function(s){var ms=stageMs(s,p95);total+=ms;var ed=s.f.some(function(c){return !same(DRAFT[c.k],PROD[c.k])});
+    return '<button type="button" data-stage="'+s.id+'" aria-pressed="'+(SEL===s.id)+'" class="'+(ed?'edited ':'')+(ms>300?'warnms':'')+'" style="--w:'+Math.max(ms,30)+'" title="'+esc(s.nm)+'"><span class="nm">'+esc(s.nm)+'</span><span class="pv">'+esc(s.pv)+'</span><span class="ms">'+ms+' ms</span></button>'}).join('');
+  $('#rail-pc').innerHTML=PC.map(function(s){var ed=s.f.some(function(c){return !same(DRAFT[c.k],PROD[c.k])});return '<button type="button" data-stage="'+s.id+'" aria-pressed="'+(SEL===s.id)+'" class="'+(ed?'edited':'')+'" style="--w:1"><span class="nm">'+esc(s.nm)+'</span><span class="pv">'+esc(s.pv)+'</span></button>'}).join('');
+  var target=p95?2000:1200;$('#budget-total').textContent=total.toLocaleString('en-IN')+' ms';
+  var bb=$('#budget-bar');bb.classList.toggle('over',total>target);bb.querySelector('i').style.transform='scaleX('+Math.min(1,total/target)+')';bb.querySelector('i').style.width='100%';
+  var th=$('#stage-health');if(th&&!th.dataset.done){th.dataset.done=1;th.innerHTML=RT.map(function(s){return '<tr><td>'+esc(s.nm)+'</td><td>'+esc(s.pv)+'</td><td class="num">'+s.ms+' ms</td><td class="num">'+s.p95+' ms</td><td class="num">'+(s.id==='llm'?'0.8%':s.id==='asr'?'0.3%':'0%')+'</td><td>'+(s.id==='llm'?'Rules (7 turns)':'—')+'</td></tr>'}).join('')}
+}
+function ctlHtml(c){
+  var id='c-'+c.k.replace(/\W/g,'-'), v=DRAFT[c.k], ch=!same(v,PROD[c.k])?' changed':'';
+  if(c.t==='toggle')return '<div class="ctl'+ch+'" data-ctl="'+c.k+'"><div class="row"><span class="lab" id="'+id+'-l">'+esc(c.l)+'</span><span class="switch"><button class="sw" type="button" role="switch" aria-labelledby="'+id+'-l" aria-checked="'+v+'" data-k="'+c.k+'"></button></span></div></div>';
+  if(c.t==='select')return '<div class="ctl'+ch+'" data-ctl="'+c.k+'"><label for="'+id+'">'+esc(c.l)+'</label><select id="'+id+'" data-k="'+c.k+'">'+c.o.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></div>';
+  if(c.t==='range')return '<div class="ctl'+ch+'" data-ctl="'+c.k+'"><div class="row"><label for="'+id+'">'+esc(c.l)+'</label><output id="'+id+'-o">'+unit(v,c.f)+'</output></div><input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'" value="'+v+'" data-k="'+c.k+'" data-f="'+c.f+'"></div>';
+  if(c.t==='tokens')return '<div class="ctl'+ch+'" data-ctl="'+c.k+'"><span class="lab">'+esc(c.l)+'</span><div class="tokens">'+v.map(function(t,i){return '<span>'+esc(t)+'<button type="button" aria-label="Remove '+esc(t)+'" data-rm="'+c.k+'" data-i="'+i+'">×</button></span>'}).join('')+'</div><input type="text" placeholder="Add and press Enter" data-add="'+c.k+'" aria-label="Add to '+esc(c.l)+'"></div>';
+  if(c.t==='order')return '<div class="ctl'+ch+'" data-ctl="'+c.k+'"><span class="lab">'+esc(c.l)+'</span><ol class="order">'+v.map(function(t,i){return '<li><span class="k">'+(i+1)+'</span><span class="g">'+esc(t)+'</span><button type="button" aria-label="Move '+esc(t)+' up" data-up="'+c.k+'" data-i="'+i+'">↑</button></li>'}).join('')+'</ol></div>';
+}
+function unit(v,f){return f==='ms'?v+' ms':f==='x'?(+v).toFixed(2)+'×':f==='s'?v+' s':f==='dB'?v+' dBFS':f==='m'?v+' m':f==='days'?v+' d':f==='min'?v+' min':String(v)}
+function findStage(id){return RT.concat(PC).filter(function(s){return s.id===id})[0]}
+function renderInsp(){
+  var s=findStage(SEL);if(!s||!$('#insp-body'))return;
+  $('#insp-title').textContent=s.nm;$('#insp-kind').textContent=s.kind;
+  var viz='';
+  if(s.id==='vad'){viz='<div class="endpoint-viz" aria-hidden="true">'+[['yes/no','vad.yes_no'],['free text','vad.free'],['address','vad.address']].map(function(r){return '<div class="r"><span>'+r[0]+'</span><span class="t"><i style="transform:scaleX('+(DRAFT[r[1]]/2000)+')"></i></span><span class="mono">'+DRAFT[r[1]]+'</span></div>'}).join('')+'</div>'}
+  $('#insp-body').innerHTML='<p class="lede">'+esc(s.lede)+'</p>'+viz+s.f.map(ctlHtml).join('')+
+    '<div class="try"><b style="font-size:.82rem">Try this stage</b><button class="btn sm" type="button" id="try-run"><svg class="i"><use href="#i-play"/></svg>'+esc(s.tr)+'</button><div class="out" id="try-out" aria-live="polite">Runs against draft r43.</div></div>';
+}
+document.addEventListener('click',function(e){
+  var st=e.target.closest('[data-stage]');if(st){SEL=st.dataset.stage;renderRails();renderInsp();return}
+  if(e.target.closest('#try-run')){$('#try-out').textContent=findStage(SEL).run();return}
+  var sw=e.target.closest('#insp .sw');if(sw){setTimeout(function(){setCfg(sw.dataset.k,sw.getAttribute('aria-checked')==='true')});return}
+  var rm=e.target.closest('[data-rm]');if(rm){var a=DRAFT[rm.dataset.rm].slice();a.splice(+rm.dataset.i,1);setCfg(rm.dataset.rm,a);renderInsp();return}
+  var up=e.target.closest('[data-up]');if(up){var i=+up.dataset.i;if(i>0){var b=DRAFT[up.dataset.up].slice();var t=b[i-1];b[i-1]=b[i];b[i]=t;setCfg(up.dataset.up,b);renderInsp()}return}
+});
+document.addEventListener('input',function(e){
+  var el=e.target;if(!el.closest('#insp')||!el.dataset.k)return;
+  var v=el.type==='range'?+el.value:el.value;var o=document.getElementById(el.id+'-o');if(o)o.textContent=unit(v,el.dataset.f);
+  setCfg(el.dataset.k,v);
+  if(SEL==='vad'){var i=$$('#insp .endpoint-viz .r');[['vad.yes_no'],['vad.free'],['vad.address']].forEach(function(r,ix){if(i[ix]){i[ix].querySelector('i').style.transform='scaleX('+(DRAFT[r[0]]/2000)+')';i[ix].querySelector('.mono').textContent=DRAFT[r[0]]}})}
+});
+document.addEventListener('keydown',function(e){var el=e.target;if(e.key==='Enter'&&el.dataset&&el.dataset.add&&el.value.trim()){var a=DRAFT[el.dataset.add].concat([el.value.trim()]);setCfg(el.dataset.add,a);renderInsp();var n=$('#insp [data-add]');if(n)n.focus()}});
+
+/* ---------------- safety & PII tester ---------------- */
+var HAZ=[{p:'P0',r:'1912 + 108',t:['கரண்ட் கம்பி','மின் கம்பி','current wire','live wire','shock','ஷாக்']},{p:'P0',r:'101 / 112',t:['தீ','தீப்பிடி','thee','fire','gas leak','cylinder']},{p:'P1',r:'1070 / 1913',t:['வெள்ளம்','flood','மரம் விழுந்து']}];
+var WB='A-Za-z0-9_\\u0B80-\\u0BFF';
+function hazard(text){var hits=[];HAZ.forEach(function(r){r.t.forEach(function(k){var re=new RegExp('(?<!['+WB+'])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!['+WB+'])','iu');var m=text.match(re);if(m)hits.push({k:k,r:r,i:m.index})})});return hits}
+function pii(text){var out=text, n=0;out=out.replace(/(?<!\d)(?:\d{4}[\s-]?){2}\d{4}(?!\d)/g,function(m){n++;return '<mark class="pii">[ID]</mark>'});out=out.replace(/(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g,function(m){n++;return '<mark class="pii">[PHONE]</mark>'});return {html:out,n:n}}
+function runHaz(){var t=$('#haz-in');if(!t)return;var v=t.value, h=hazard(v);
+  var marked=esc(v);h.forEach(function(x){marked=marked.split(esc(x.k)).join('<mark>'+esc(x.k)+'</mark>')});
+  $('#haz-out').innerHTML=(h.length?'<b>'+h[0].r.p+' → call '+esc(h[0].r.r)+'</b>':'<b>No hazard.</b> Substrings inside longer words (e.g. "தீ" in "தீர்த்து") do not match.')+'<div style="margin-top:6px">'+marked+'</div>';
+  var p=pii(esc(v));$('#pii-out').innerHTML='<b>Sent to model:</b> '+p.html+' <span class="hint">('+p.n+' redaction'+(p.n===1?'':'s')+')</span>';}
+if($('#haz-in')){$('#haz-in').addEventListener('input',runHaz);runHaz()}
+document.addEventListener('click',function(e){var c=e.target.closest('[data-haz]');if(c){$('#haz-in').value=c.dataset.haz;runHaz()}});
+
+/* ---------------- lexicon preview ---------------- */
+var LEX={'GCC':'ஜி சி சி','Ward':'வார்டு','streetlight':'ஸ்ட்ரீட் லைட்','TANGEDCO':'டேன்ஜெட்கோ','complaint':'கம்ப்ளைன்ட்'};
+function lex(s){return s.split(/\s+/).map(function(w){return LEX[w]||LEX[w.toLowerCase()]||(/^\d+$/.test(w)?w.split('').join(' '):w)}).join(' ')}
+if($('#lex-in')){var lx=function(){$('#lex-out').textContent=lex($('#lex-in').value)};$('#lex-in').addEventListener('input',lx);lx()}
+
+/* ---------------- conversation flow graph ---------------- */
+var SLOTS=[
+ {id:'issue',x:20,y:30,kind:'FREE_TEXT',req:'always',p:'என்ன பிரச்சனை?'},{id:'place',x:20,y:130,kind:'ADDRESS',req:'always',p:'எந்த இடம்? பக்கத்துல ஏதாவது அடையாளம் சொல்லுங்க.'},
+ {id:'since',x:20,y:230,kind:'FREE_TEXT',req:'optional',p:'எத்தனை நாளா இந்த பிரச்சனை?'},{id:'ward',x:230,y:130,kind:'derived',req:'derived',p:'(from place)'},
+ {id:'office',x:230,y:30,kind:'derived',req:'derived',p:'(from ward + issue)'},{id:'name',x:230,y:230,kind:'FREE_TEXT',req:'if channel requires',p:'உங்க பேர் சொல்லுங்க?'},
+ {id:'phone',x:430,y:230,kind:'DIGITS',req:'if channel requires',p:'அப்டேட் அனுப்ப மொபைல் நம்பர்?'},{id:'confirm',x:430,y:80,kind:'YES_NO ×2',req:'always',p:'சரியா? "உறுதி"னு சொல்லுங்க.'}
+];
+var EDGES=[['place','ward'],['ward','office'],['issue','office'],['office','confirm'],['issue','confirm'],['place','confirm']];
+var FILLED={issue:false,place:false,since:false,channel_needs_id:false}, SSEL='place';
+SLOTS.forEach(function(s){seed('flow.'+s.id+'.req',s.req,'Slot '+s.id+' · asked');seed('flow.'+s.id+'.prompt',s.p,'Slot '+s.id+' · prompt')});
+function renderFlow(){
+  var svg=$('#flow-svg');if(!svg)return;var W=150,H=44, at={};SLOTS.forEach(function(s){at[s.id]=s});
+  var h='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor" style="color:var(--line-strong)"/></marker></defs>';
+  EDGES.forEach(function(e){var a=at[e[0]],b=at[e[1]];var x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2;if(b.x<=a.x){x1=a.x+W/2;y1=a.y+(b.y>a.y?H:0);x2=b.x+W/2;y2=b.y+(b.y>a.y?0:H)}h+='<path class="edge" d="M'+x1+' '+y1+' C'+(x1+40)+' '+y1+' '+(x2-40)+' '+y2+' '+x2+' '+y2+'"/>'});
+  SLOTS.forEach(function(s){var req=DRAFT['flow.'+s.id+'.req'];var done=FILLED[s.id]||(s.id==='ward'&&FILLED.place)||(s.id==='office'&&FILLED.place&&FILLED.issue);
+    h+='<g class="node'+(req==='always'?' req':'')+(SSEL===s.id?' sel':'')+(done?' done':'')+'" data-slot="'+s.id+'" tabindex="0" role="button" aria-label="Slot '+s.id+'"><rect x="'+s.x+'" y="'+s.y+'" width="'+W+'" height="'+H+'" rx="6"/><text x="'+(s.x+10)+'" y="'+(s.y+19)+'">'+s.id+(done?' ✓':'')+'</text><text class="k" x="'+(s.x+10)+'" y="'+(s.y+35)+'">'+s.kind+' · '+req+'</text></g>'});
+  svg.innerHTML=h;
+  $('#flow-filled').innerHTML=[['issue','Said the issue'],['place','Said the place'],['since','Said since when'],['channel_needs_id','Channel needs name/phone']].map(function(t){return '<button class="chip" type="button" aria-pressed="'+FILLED[t[0]]+'" data-fill="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  var order=['issue','place','since','name','phone','confirm'], next=null;
+  for(var i=0;i<order.length;i++){var id=order[i],req=DRAFT['flow.'+id+'.req'];if(FILLED[id])continue;if(req==='optional'&&FILLED.issue&&FILLED.place)continue;if(req==='if channel requires'&&!FILLED.channel_needs_id)continue;if(req==='derived')continue;next=id;break}
+  $('#flow-next').innerHTML=next?'<b>Agent asks next: '+next+'</b><div lang="ta" style="margin-top:4px">'+esc(DRAFT['flow.'+next+'.prompt'])+'</div>':'<b>Ready to read back.</b>';
+}
+function renderSlot(){var s=SLOTS.filter(function(x){return x.id===SSEL})[0];if(!s||!$('#slot-body'))return;$('#slot-title').textContent=s.id;$('#slot-kind').textContent=s.kind;
+  var der=s.req==='derived';
+  $('#slot-body').innerHTML=der?'<p class="lede">Derived automatically. Changing <b>'+(s.id==='ward'?'place':'place or issue')+'</b> invalidates it and voids confirmations.</p>':
+   ctlHtml({k:'flow.'+s.id+'.req',t:'select',l:'Ask this slot',o:['always','optional','if channel requires','never']})+
+   '<div class="ctl" data-ctl="flow.'+s.id+'.prompt"><label for="sp">Spoken prompt (Tamil)</label><textarea id="sp" data-k="flow.'+s.id+'.prompt" style="font-family:var(--font-body);font-size:.9rem" lang="ta">'+esc(DRAFT['flow.'+s.id+'.prompt'])+'</textarea></div>'+
+   '<p class="hint" style="margin-top:var(--s2)">Invalidates when changed: '+(EDGES.filter(function(e){return e[0]===s.id}).map(function(e){return e[1]}).join(', ')||'nothing')+'</p>';}
+document.addEventListener('click',function(e){var n=e.target.closest('[data-slot]');if(n){SSEL=n.dataset.slot;renderFlow();renderSlot()}var f=e.target.closest('[data-fill]');if(f){setTimeout(function(){FILLED[f.dataset.fill]=!FILLED[f.dataset.fill];renderFlow()})}});
+document.addEventListener('keydown',function(e){var n=e.target.closest&&e.target.closest('[data-slot]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();SSEL=n.dataset.slot;renderFlow();renderSlot()}});
+document.addEventListener('input',function(e){var el=e.target;if(el.closest('#slot-body')&&el.dataset.k){setCfg(el.dataset.k,el.value);var c=el.closest('.ctl');if(c)c.classList.toggle('changed',!same(el.value,PROD[el.dataset.k]));renderFlow()}});
+document.addEventListener('change',function(e){var el=e.target;if(el.closest('#slot-body')&&el.dataset.k&&el.tagName==='SELECT'){setCfg(el.dataset.k,el.value);renderFlow();renderSlot()}});
+
+/* ---------------- playground ---------------- */
+var T0=performance.now(), EP=1;
+function logp(src,msg){var l=$('#pg-log');if(!l)return;var s=((performance.now()-T0)/1000).toFixed(1);var d=document.createElement('div');d.innerHTML='<span>00:'+('0'+s).slice(-4)+'</span><span class="src">'+src+'</span><span>'+esc(msg)+'</span>';l.appendChild(d);l.scrollTop=l.scrollHeight}
+function say(cls,who,txt){var p=document.createElement('p');if(cls)p.className=cls;p.innerHTML='<small>'+who+'</small>'+esc(txt);var s=$('#pg-stream');s.appendChild(p);s.scrollTop=s.scrollHeight}
+function trace(){var parts=RT.map(function(s){return [s.nm,stageMs(s,false),s.id]}), tot=parts.reduce(function(a,b){return a+b[1]},0), x=0;
+  $('#pg-trace').innerHTML=parts.map(function(p){var w=p[1]/tot*100, r='<div class="r"><span>'+esc(p[0])+'</span><span class="t"><i class="'+(p[1]>300?'w':'')+'" style="left:'+x+'%;width:'+Math.max(w,.6)+'%"></i></span><span class="mono">'+p[1]+' ms</span></div>';x+=w;return r}).join('');
+  $('#pg-total').textContent='speech → first audio '+tot.toLocaleString('en-IN')+' ms';}
+document.addEventListener('click',function(e){
+  if(e.target.closest('#pg-send')){var v=$('#pg-in').value.trim();if(!v)return;say('','Caller',v);logp('client','user_transcript');trace();
+    var h=hazard(v), st;
+    if(h.length){say('a','Agent','இது அவசரம்! உடனே '+h[0].r.r+' க்கு அழைங்க.');st={fsm:'SAFETY_P0',route:h[0].r.r}}
+    else{say('a','Agent','டவர் பார்க், வார்டு 103, தெரு விளக்கு, ரெண்டு நாளா. சரியா?');st={fsm:'CONFIRM',slots:{issue:'streetlight',place:'Tower Park',ward:'103',office:'GCC Electrical Z8',since:'2d'},missing:[],confirmations:0,revision:1}}
+    $('#pg-state').textContent=JSON.stringify(st,null,2);logp('server','agent_response · '+st.fsm);logp('server','audio · '+TTSMS()+' ms first chunk');$('#pg-in').value='';return}
+  var inj=e.target.closest('[data-inject]');if(inj){var k=inj.dataset.inject;setTimeout(function(){inj.setAttribute('aria-pressed','false')},250);
+    if(k==='barge_in'){EP++;$('#pg-epoch').textContent='epoch '+EP;logp('client','barge_in → interruption epoch '+EP+' · playback flushed')}
+    if(k==='gps'){logp('client','contextual_update gps 13.0851,80.2101 → Ward 103 (revision +1, confirmations reset)')}
+    if(k==='consent_off'){logp('client','consent withdrawn → session wiped');$('#pg-state').textContent='{\n  "fsm": "WIPED",\n  "slots": {}\n}'}
+    if(k==='noise'){logp('client','30 s street noise → 0 transcripts (hallucination gate)')}}
+});
+
+/* ---------------- evals runner ---------------- */
+if($('#ev-run'))$('#ev-run').addEventListener('click',function(){var rows=$$('#ev-rows tr'),bar=$('#ev-bar'),i=0;bar.style.transform='scaleX(0)';
+  var res=[['pass',1020],['pass',890],['pass',1140],['fail',1310],['pass',1180],['pass',960]];
+  rows.forEach(function(r){r.cells[3].innerHTML='<span class="tag plain">queued</span>';r.cells[4].textContent='—'});
+  (function step(){if(i>=rows.length){return}var r=rows[i],x=res[i%res.length];r.cells[3].innerHTML=x[0]==='pass'?'<span class="tag ok">Pass</span>':'<span class="tag bad">Fail · guessed Ward 102</span>';r.cells[4].textContent=x[1].toLocaleString('en-IN')+' ms';i++;bar.style.transform='scaleX('+(i/rows.length)+')';setTimeout(step,260)})();});
+
+/* ---------------- live calls ---------------- */
+document.addEventListener('click',function(e){var tr=e.target.closest('#live-rows tr');if(tr){$$('#live-rows tr').forEach(function(x){x.removeAttribute('aria-selected')});tr.setAttribute('aria-selected','true');$('#live-title').textContent=tr.dataset.call}
+  if(e.target.closest('#takeover')){var b=$('#takeover'),on=b.textContent==='Take over';b.textContent=on?'Hand back':'Take over';$('#takeover-note').textContent=on?'You are speaking to the caller. The agent is paused (HUMAN_HANDOFF) and keeps the slip.':'Taking over pauses the agent (HUMAN_HANDOFF) and drops any reply it was preparing. Hand back resumes it with the current slip.'}
+  if(e.target.closest('#whisper-send')){var w=$('#whisper');if(w.value.trim()){var p=document.createElement('p');p.innerHTML='<small>Whisper → agent</small>'+esc(w.value);p.style.borderLeft='2px solid var(--warn)';$('#live-rows').closest('.st-grid').querySelector('.stream').appendChild(p);w.value=''}}
+  var o=e.target.closest('[data-oov]');if(o){o.parentNode.innerHTML=o.dataset.oov==='ok'?'<span class="tag ok">Approved → tn-1.5 draft</span>':'<span class="tag plain">Rejected</span>';setCfg('knowledge.pack','tn-1.5 (draft)')}
+});
+seed('knowledge.pack','tn-1.4','Vocabulary pack');
+
+renderRails();renderInsp();renderFlow();renderSlot();refresh();
+})();
+</script>
+
+</body>
+</html>

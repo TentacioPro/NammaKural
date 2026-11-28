@@ -25,3 +25,11 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~`006-3tier-engine-and-tamil-tts`: Implement 3-tier auto-detect engine (`offline_fsm`/`cloud_api`/`local_gpu`), `display_text` vs `tts_text` Tamil Unicode split (`rate="+6%"`), `P0` life-safety tier, Sarvam `saaras:v4`, and two-turn HITL guard per [`specs/006-3tier-engine-and-tamil-tts/SPEC.md`](specs/006-3tier-engine-and-tamil-tts/SPEC.md)~~ (2026-11-27, codex+antigravity)
 - [x] ~~`007-universal-a11y-civic-ui`: Overhaul `index.html` + `DESIGN.md` to WCAG 2.2 AA+ high-contrast palette, `140x140px` tactile orb, `56px` 3-button dock, Engine Mode Pill, and collapsed `<640px` drawer per [`specs/007-universal-a11y-civic-ui/SPEC.md`](specs/007-universal-a11y-civic-ui/SPEC.md)~~ (2026-11-27, codex+antigravity)
 - [x] ~~`008-tdd-eval-gate-and-analytics`: Add `analytics/golden_cases.jsonl`, `eval_gate.py`, `analyze_logs.py`, and `tests/test_a11y_playwright.py` per [`specs/008-tdd-eval-gate-and-analytics/SPEC.md`](specs/008-tdd-eval-gate-and-analytics/SPEC.md)~~ (2026-11-27, codex+antigravity)
+
+## Objective: v2 rebuild on Open-Voice-Drafter (`ovd/v2-base`; detail in [handoff](docs/handoff/2026-11-29-v2-rebuild-session.md))
+- [x] ~~Audit the 65-concept tree map, the Kimi stack and OVD builds 1–3; write the build kit, context bundle and iteration 4 prompt~~ (2026-11-29, claude)
+- [x] ~~Design "Theru": citizen app 01–08 approved; operator studio 09–24 proposed~~ (2026-11-29, claude)
+- [ ] Review build 4 (`open-voice-drafter (4).zip`) against D1–D9, write the build 4 review, the next iteration prompt, and rebuild the bundle
+- [ ] Run studio validation passes (motion audit, deslop self-audit, keyboard and screen reader, narrow-pane rail) and apply owner tweaks, then approve and rebuild the bundle
+- [ ] Import builds 2–4 into `ovd/v2-base` as commits, if the owner wants the history
+- [x] ~~Commit and push this session's docs, mockup and bundle zip on `voice/grievance-e2e-flow-v1`~~ (2026-11-29, claude)

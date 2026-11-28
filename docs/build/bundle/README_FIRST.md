@@ -14,7 +14,10 @@
 |---|---|
 | `PROMPT.md` | The full prompt (corrections for build 2, M0′ and M1′) |
 | `PROMPT_ITERATION_4.md` | The follow-up prompt for build 3: defects D1–D9 in order (done) |
-| `PROMPT_ITERATION_5.md` | The follow-up prompt for build 4: defects E1–E10 in order |
+| `PROMPT_ITERATION_5.md` | The follow-up prompt for build 4: E1–E10 (desk review) + L1–L46 (10 live calls), milestones A–E, "90% gold" acceptance |
+| `golden/live_golden_cases.jsonl` | 20 multi-turn cases written from the live failures; the schema is in `PROMPT_ITERATION_5.md`. Must fail on build 4, pass on build 5 |
+| `harness/` | The live-call harness the owner tests with (Sarvam audio, stage tracing, call tester, latency waterfall). Your build must run in it with no workarounds |
+| `reference/audits/open-voice-drafter-build4-live-trace.md` | Live findings L1–L46 with evidence, latency and the finding-to-concept map |
 | `AGENTS.md` | Invariants I1–I7, honesty rules H1–H6, gates |
 | `PRODUCT.md` | Goal, journey, **locked thresholds** |
 | `design/DESIGN.md`, `design/nammakural-revamp.html` | The approved citizen app design ("Theru") |

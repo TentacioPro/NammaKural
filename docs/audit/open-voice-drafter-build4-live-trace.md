@@ -7,7 +7,7 @@ A running log of live calls against OVD build 4, used to write iteration 5. Each
 - TTS timings;
 - the stored case and outbox.
 
-Evidence (recordings, traces, transcripts, database) is kept in `evidence/live-calls/2026-11-29-build4/` in the project folder. It is gitignored and never pushed (I4). Quotes below are the scripted test lines only.
+Evidence (recordings, traces, transcripts, database) is kept in `evidence/live-calls/2026-11-29-build4/` in the project folder. It is gitignored and never pushed (I4). Quotes below are short test utterances from the owner's scripted calls (no personal data; the phone number is the scenario's test number).
 
 **Harness setup.** Build 4 can't use Sarvam as shipped: the Ops "swap provider" route changes only the config for speech-to-text and TTS, and only the `sarvam_e2e` preset swaps the objects (and it also replaces the planner with Sarvam's LLM). The harness installs `SarvamSaarasStreamingASR` and `SarvamBulbulStreamingTTS` directly and keeps the deterministic planner.
 

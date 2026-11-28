@@ -3,7 +3,7 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 from pathlib import Path
 import httpx, websockets
 
-for line in Path("D:/NammaKural/.env").read_text(encoding="utf-8").splitlines():
+for line in Path(os.environ.get("NK_ENV_FILE", "D:/NammaKural/.env")).read_text(encoding="utf-8").splitlines():
     if line.startswith("SARVAM_API_KEY="):
         KEY = line.split("=", 1)[1].strip().strip('"')
 

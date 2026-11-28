@@ -18,6 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend ./backend
 COPY state_packs ./state_packs
+COPY data/civic/tn_public_catalog.json ./data/civic/
 COPY analytics/eval_gate.py analytics/golden_cases.jsonl ./analytics/
 COPY assets ./assets
 COPY index.html .

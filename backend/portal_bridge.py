@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import uuid
 from typing import Any
 
 from backend.civic_channels import checklist
 from backend.state_packs import REGISTRY
 
+_CATALOG = Path(__file__).resolve().parents[1] / "data" / "civic" / "tn_public_catalog.json"
+GCC_ROUTE = next(route for route in json.loads(_CATALOG.read_text(encoding="utf-8"))["routes"]
+                 if route["id"] == "gcc_pgrs")
+GCC_CONTRACT = GCC_ROUTE["contract"]
+GCC_DESCRIPTION_LIMIT = next(field["max_characters"] for field in GCC_ROUTE["fields"]
+                             if field["key"] == "description")
+_GCC_TAMIL_NARRATIVE = "சென்னை அண்ணா நகர், டவர் பார்க் பின்பக்கம், ஐந்தாவது அவென்யூ, வார்டு 103-ல் தெருவிளக்கு எரியவில்லை. சரிசெய்யுமாறு கேட்டுக்கொள்கிறேன்."
 GCC_SCHEMA_META = {
-    "schema_version": "gcc-pgrs-2026-11-27",
-    "source": "https://gccservices.in/pgr/registercomplaints",
-    "reviewed_at": "2026-11-27",
-    "attachment_max_kb": 1024,
+    "schema_version": GCC_CONTRACT["version"],
+    "source": GCC_CONTRACT["url"],
+    "reviewed_at": GCC_CONTRACT["reviewed_at"],
+    "attachment_max_kb": GCC_CONTRACT["attachment_limit_bytes_exclusive"] / 1024,
     "outbound_gov_requests": False,
 }
 
@@ -77,7 +86,10 @@ def build_grievance_draft(analysis: dict[str, Any], slots: dict[str, Any], coold
     destination_id = "cm_cell_1100"
     if intent == "streetlight_eb" and analysis["urgency"]["tier"] == "CRITICAL_SAFETY":
         destination_id = "tangedco_ccms"
-    elif gcc_area:
+    elif gcc_area and (intent != "streetlight_eb" or slots.get("public_streetlight_reported")) and not (
+        slots.get("gcc_pilot")
+        and (ward != "Ward 103" or "Tower Park" not in landmark.get("name", ""))
+    ):
         destination_id = {
             "road_flooding": "gcc_pgrs", "streetlight_eb": "gcc_pgrs",
             "water_pipe": "cmwssb_gms",
@@ -93,7 +105,7 @@ def build_grievance_draft(analysis: dict[str, Any], slots: dict[str, Any], coold
                        "url": "https://www.tnpds.gov.in/auth/login", "helpline": "1967"}
     status = "needs_confirmation"
     next_field = None
-    if not ward or analysis.get("ambiguous_area"):
+    if not ward or analysis.get("ambiguous_area") or (slots.get("gcc_pilot") and destination_id != "gcc_pgrs"):
         status = "needs_location"
     elif cooldown and cooldown.get("in_cooldown") and not cooldown.get("override_allowed"):
         status = "cooldown"
@@ -116,7 +128,7 @@ def build_grievance_draft(analysis: dict[str, Any], slots: dict[str, Any], coold
                                            "duration_days": slots.get("duration_days")})
     if intent == "road_flooding" and slots.get("focused_intake"):
         intake["checks"].append({"label": "Road passability", "complete": bool(slots.get("impact"))})
-    return {
+    draft = {
         "status": status, "intent": intent, "label": label, "label_ta": label_ta,
         "summary": summary[:200] if destination["id"] == "cmwssb_gms" else summary,
         "duration_days": slots.get("duration_days") if destination["id"] == "cmwssb_gms" else None,
@@ -126,6 +138,35 @@ def build_grievance_draft(analysis: dict[str, Any], slots: dict[str, Any], coold
         "checklist": intake,
         "revision": slots.get("complaint_version", 1), "urgency_tier": analysis["urgency"]["tier"], "submitted": False,
     }
+    if (destination_id == "gcc_pgrs" and slots.get("public_streetlight_reported")
+            and ward == "Ward 103" and "Tower Park" in landmark.get("name", "")):
+        attachment = slots.get("gcc_attachment")
+        narrative = slots.get("gcc_narrative") or summary
+        draft["summary"] = narrative
+        draft["destination"] = {**destination, "url": GCC_CONTRACT["url"], "helpline": GCC_ROUTE["channels"]["phone"]}
+        draft["checklist"]["whatsapp"] = GCC_ROUTE["channels"]["whatsapp"]
+        draft["gcc"] = {
+            "schema_version": GCC_CONTRACT["version"],
+            "source": GCC_CONTRACT["url"],
+            "reviewed_at": GCC_CONTRACT["reviewed_at"],
+            "location_provenance": ["Chennai", "Greater Chennai Corporation", ward, landmark["name"]],
+            "zone": landmark.get("zone"),
+            "description_limit": GCC_DESCRIPTION_LIMIT,
+            "narrative_ta": slots.get("gcc_narrative_ta") or _GCC_TAMIL_NARRATIVE,
+            "fields": [
+                {**field, "value": {
+                    "street": location["street"], "landmark": landmark["name"],
+                    "category": GCC_CONTRACT["streetlight_category_hint"], "description": narrative,
+                    "photo": attachment and attachment["label"],
+                    "latitude": slots.get("incident_latitude"), "longitude": slots.get("incident_longitude"),
+                }.get(field["key"])}
+                for field in GCC_ROUTE["fields"]
+            ],
+            "attachment": attachment,
+        }
+        if len(narrative) > GCC_DESCRIPTION_LIMIT:
+            draft.update(status="needs_details", next_field="gcc_description_length")
+    return draft
 
 
 def build_gcc_preview_packet(
@@ -156,8 +197,8 @@ def build_gcc_preview_packet(
         missing_fields.append("mobile_otp")
     if not hitl_approved:
         missing_fields.append("dual_confirm_hitl")
-    if attachment_size_kb > GCC_SCHEMA_META["attachment_max_kb"]:
-        missing_fields.append("attachment_exceeds_1024kb")
+    if attachment_size_kb >= GCC_SCHEMA_META["attachment_max_kb"]:
+        missing_fields.append("attachment_not_under_1mb")
 
     preview_id = f"NK-PREVIEW-{uuid.uuid4().hex[:6].upper()}"
     return {
@@ -171,15 +212,15 @@ def build_gcc_preview_packet(
         "notice_ta": "புகார் விவரங்கள் சரிபார்க்கப்பட்டு தயாராக உள்ளது. அரசு இணையதளத்தில் இன்னும் புகார் அனுப்பப்படவில்லை.",
         "fields": {
             "agency": cat["agency"],
-            "category": cat["category"],
-            "sub_category": cat["sub_category"],
+            "category": GCC_CONTRACT["streetlight_category_hint"] if service_id == "streetlight_eb" else cat["category"],
+            "sub_category": None if service_id == "streetlight_eb" else cat["sub_category"],
             "zone": zone or "Needs verification",
             "ward": ward or "Needs verification",
             "street": street or lm_name or "Needs verification",
             "road_id": road_id or "Needs verification",
             "landmark": lm_name or "Needs verification",
             "urgency_tier": urgency_tier,
-            "grievance_summary": summary_text[:280],
+            "grievance_summary": summary_text[:GCC_DESCRIPTION_LIMIT],
             "helpline_fallback": cat["helpline"],
         },
     }

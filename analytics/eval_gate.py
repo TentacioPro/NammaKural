@@ -12,7 +12,7 @@ from uuid import uuid4
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.agent_workflow import run_workflow_turn, split_tts_clauses
+from backend.agent_workflow import run_workflow_turn, set_workflow_consent, split_tts_clauses
 
 TAMIL_SPEECH = re.compile(r"[\u0B80-\u0BFF0-9\s.!?,]+")
 TAMIL_LETTER = re.compile(r"[\u0B85-\u0BB9]")
@@ -43,8 +43,12 @@ def replay_case(case: dict) -> list[str]:
     errors = []
     context = []
     session = uuid4().hex if case.get("use_session") else None
+    if session and case.get("initial_consent", True):
+        set_workflow_consent(session, True)
     for turn_index, turn in enumerate(case["turns"], start=1):
         args = turn["input"].copy()
+        if session and "consent" in turn:
+            set_workflow_consent(session, turn["consent"])
         context.append(args["utterance"])
         args.setdefault("combined_text", args["utterance"] if session else " ".join(context))
         args["session_id"] = session

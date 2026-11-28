@@ -10,15 +10,16 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, File, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
-from backend.agent_workflow import get_grievance_draft, run_workflow_turn, set_workflow_consent, split_tts_clauses
-from backend.call_telemetry import router as call_telemetry_router, turn_context
+from backend.agent_workflow import get_grievance_draft, revise_gcc_draft, run_workflow_turn, set_workflow_consent, split_tts_clauses
+from backend.call_telemetry import explicit_sentiment, router as call_telemetry_router, turn_context
 from backend.citizen_accounts import (
-    COOKIE, OPERATOR_PATHS, auth_required, current_citizen, operator_allowed,
+    COOKIE, OPERATOR_PATHS, auth_required, current_citizen, local_demo_enabled, operator_allowed,
     router as citizen_router, scoped_session,
 )
 from backend.civic_channels import CHANNELS
@@ -33,7 +34,7 @@ from backend.nlu import (
     resolve_gps_to_landmark,
     validate_phone_digits,
 )
-from backend.portal_bridge import build_gcc_preview_packet
+from backend.portal_bridge import GCC_CONTRACT, GCC_DESCRIPTION_LIMIT, build_gcc_preview_packet
 from backend.sarvam_realtime import get_dynamic_keyterms
 from backend.session_store import STORE
 from backend.telemetry import AGENT_VERSION, TELEMETRY_SCHEMA_VERSION
@@ -60,6 +61,13 @@ app = FastAPI(
 app.include_router(call_telemetry_router)
 app.include_router(citizen_router)
 
+def consent_session(request: Request) -> str:
+    session = request.headers.get("X-NK-Session-ID", "")
+    scoped = scoped_session(request, session) if 0 < len(session) <= 128 else None
+    if not scoped or not has_dpdp_consent(scoped):
+        raise HTTPException(403, "Give processing consent before sharing input.")
+    return scoped
+
 
 @app.middleware("http")
 async def correlate_voice_turn(request: Request, call_next):
@@ -74,7 +82,7 @@ async def correlate_voice_turn(request: Request, call_next):
         if ((path.startswith(OPERATOR_PATHS) and path != "/api/telemetry/browser") or path.startswith("/api/ops/")):
             if not operator_allowed(request):
                 return JSONResponse({"detail": "Operator access required."}, status_code=403)
-    if request.url.path not in {"/api/stt", "/api/workflow/turn", "/api/tts", "/api/tts/stream", "/api/hitl/seal"}:
+    if request.url.path not in {"/api/stt", "/api/workflow/turn", "/api/tts", "/api/tts/stream", "/api/hitl/seal", "/api/requests"}:
         return await call_next(request)
     try:
         call_id = uuid.UUID(request.headers.get("X-NK-Call-ID", ""))
@@ -145,6 +153,7 @@ class TelemetryRequest(BaseModel):
 @app.get("/requests")
 @app.get("/debug")
 @app.get("/traces")
+@app.get("/conversations")
 @app.get("/telemetry")
 def serve_home() -> Response:
     """Serve the built React SPA if present, else fall back to index.html."""
@@ -280,28 +289,40 @@ async def voice_live_ws(websocket: WebSocket) -> None:
 
 
 @app.post("/api/location/reverse")
-def reverse_location(req: ReverseGeoRequest) -> dict[str, Any]:
+def reverse_location(req: ReverseGeoRequest, request: Request) -> dict[str, Any]:
     """Resolve permitted GPS lat/lon to nearest Tamil Nadu Ward & Road ID."""
+    consent_session(request)
     return resolve_gps_to_landmark(req.lat, req.lon)
 
 
 @app.post("/api/attachment/inspect")
-async def inspect_attachment(file: UploadFile = File(...), note: str = "") -> JSONResponse:
+async def inspect_attachment(request: Request, file: UploadFile = File(...), revision: int = Query(ge=1)) -> JSONResponse:
     """Validate uploaded hazard photo/bill size (<1 MB GCC limit) & extract ticket/consumer refs safely."""
-    raw = await file.read()
-    size_kb = round(len(raw) / 1024, 1)
-    filename = file.filename or "evidence"
-    ticket_m = re.search(r"#?[A-Z]{2,5}-?\d{4,6}", f"{filename} {note}", re.IGNORECASE)
-    extracted_ticket = ticket_m.group(0).upper() if ticket_m else None
-    is_pdf = filename.lower().endswith(".pdf")
+    session = consent_session(request)
+    mime = (file.content_type or "").lower()
+    if not mime.startswith(("image/", "video/")):
+        raise HTTPException(415, "Choose an image or video for the GCC draft.")
+    limit = GCC_CONTRACT["attachment_limit_bytes_exclusive"]
+    raw = await file.read(limit)
+    if not raw or len(raw) >= limit:
+        raise HTTPException(413, "Choose a non-empty file under 1 MB.")
+    metadata = {
+        "label": "Incident video" if mime.startswith("video/") else "Incident photo",
+        "type": mime,
+        "bytes": len(raw),
+        "portal_acceptance": "public_image_control" if mime.startswith("image/") else "unknown",
+    }
+    draft = revise_gcc_draft(session, revision, {"gcc_attachment": metadata})
+    if not draft:
+        raise HTTPException(409, "Review the current GCC draft before attaching evidence.")
     return JSONResponse(
         {
-            "filename": filename,
-            "size_kb": size_kb,
-            "within_gcc_1mb_limit": size_kb <= 1024,
-            "type": "document_pdf" if is_pdf else "street_photo",
-            "extracted_ticket": extracted_ticket,
+            "filename": metadata["label"],
+            "size_kb": round(len(raw) / 1000, 1),
+            "within_gcc_1mb_limit": True,
+            "type": mime,
             "pii_stored": False,
+            "grievance_draft": draft,
         }
     )
 
@@ -315,12 +336,16 @@ def get_history() -> dict[str, Any]:
 @app.post("/api/otp/send")
 def send_otp(req: OtpSendRequest) -> dict[str, Any]:
     """Start prototype Mobile OTP session."""
+    if not local_demo_enabled():
+        raise HTTPException(404)
     return issue_mobile_otp(req.phone_masked)
 
 
 @app.post("/api/otp/verify")
 def check_otp(req: OtpVerifyRequest) -> dict[str, Any]:
     """Verify Mobile OTP session."""
+    if not local_demo_enabled():
+        raise HTTPException(404)
     return verify_mobile_otp(req.otp_session_id, req.code)
 
 
@@ -328,6 +353,8 @@ def check_otp(req: OtpVerifyRequest) -> dict[str, Any]:
 def seal_hitl(req: HitlSealRequest, request: Request) -> dict[str, Any]:
     """Enforce Dual-Confirm Tamil HITL seal & 24h cooldown before unlocking dispatch."""
     signed_in = auth_required() and bool(current_citizen(request))
+    if not signed_in and not local_demo_enabled():
+        return {"approved": False, "reason": "Phone sign-in is required for handoff."}
     session_id = scoped_session(request, req.session_id)
     if signed_in and not session_id:
         return {"approved": False, "reason": "A current grievance draft is required."}
@@ -341,9 +368,11 @@ def seal_hitl(req: HitlSealRequest, request: Request) -> dict[str, Any]:
         if (not has_dpdp_consent(session_id) or not req.turn_id or not expected[0] or not expected[1]
                 or expected != (req.ward, req.service_id, req.urgency_tier, req.complaint_revision)):
             return {"approved": False, "reason": "Review the current verified complaint before confirming."}
+        if draft.get("gcc") and req.mode != "voice_double":
+            return {"approved": False, "reason": "Say Confirm in two separate spoken turns."}
         if signed_in:
             proof = f"{current_citizen(request)}:{req.turn_id}"
-            if (not STORE.get_json(f"spoken-confirm:{proof}")
+            if (STORE.get_json(f"spoken-confirm:{proof}") != {"session": session_id, "revision": draft["revision"]}
                     or not STORE.consume_once(f"spoken-confirm-used:{proof}", ttl_sec=120)):
                 return {"approved": False, "reason": "Say Confirm through the microphone. This step requires server transcription."}
     res = seal_verified_turn(
@@ -356,11 +385,13 @@ def seal_hitl(req: HitlSealRequest, request: Request) -> dict[str, Any]:
         urgency_tier=req.urgency_tier,
         complaint_revision=f"{session_id}:{req.complaint_revision}" if session_id else req.complaint_revision,
         turn_id=req.turn_id,
-        record_ticket=req.session_id is None,
+        record_ticket=False,
     )
     if session_id:
         res = {**res, "identity_mode": "mobile_otp" if signed_in else "demo",
                "handoff_authorized": signed_in and bool(res.get("approved"))}
+        if res.get("approved") and turn_context.get():
+            log_event("call.review")
     record_telemetry_span(
         {
             "phase": ("review_sealed" if session_id else "approved_dispatch") if res.get("approved") else "hitl_blocked",
@@ -422,6 +453,8 @@ def list_state_packs() -> dict[str, Any]:
 @app.post("/api/workflow/turn")
 def run_workflow(req: WorkflowTurnRequest, request: Request) -> dict[str, Any]:
     """Run stateful 6-state Tool-Calling Workflow FSM with Pre-LLM Aadhaar/PII guardrails."""
+    if not req.session_id:
+        raise HTTPException(403, "Give processing consent in a complaint session.")
     started = time.perf_counter()
     res = run_workflow_turn(
         utterance=req.utterance,
@@ -438,12 +471,15 @@ def run_workflow(req: WorkflowTurnRequest, request: Request) -> dict[str, Any]:
         assistant_speaking=req.assistant_speaking,
         persona_name=req.persona_name,
         session_id=scoped_session(request, req.session_id),
-        grievance_only=auth_required(),
+        grievance_only=req.input_mode is not None or auth_required(),
     )
     if turn_context.get():
         draft = res.get("grievance_draft") or {}
+        sentiment = explicit_sentiment(req.utterance) if not res.get("blocked_reason") and not res.get("aadhaar_blocked") else None
         log_event("call.workflow", data={"latency_ms": round((time.perf_counter() - started) * 1000, 1),
                                          "modality": req.input_mode, "fsm_state": res.get("fsm_state"),
+                                         "sentiment": sentiment,
+                                         "urgency": res.get("analysis", {}).get("urgency", {}).get("tier"),
                                          "intent": draft.get("intent"), "destination": (draft.get("destination") or {}).get("id"),
                                          "draft_status": draft.get("status"),
                                          "checks_remaining": sum(not c["complete"] for c in (draft.get("checklist") or {}).get("checks", [])),
@@ -457,7 +493,9 @@ def run_workflow(req: WorkflowTurnRequest, request: Request) -> dict[str, Any]:
         }
     )
     ward_lbl = res.get("analysis", {}).get("landmark", {}).get("ward", "")
-    if req.utterance.strip() and req.dpdp_consented and not res.get("blocked_reason") and res.get("fsm_state") != "LIFE_SAFETY":
+    if (req.utterance.strip() and req.dpdp_consented and not res.get("blocked_reason") and not res.get("aadhaar_blocked")
+            and has_dpdp_consent(scoped_session(request, req.session_id))
+            and res.get("fsm_state") not in {"LIFE_SAFETY", "ELECTRICAL_SAFETY"}):
         save_conversation_turn("browser", "user", scrub_pii_and_aadhaar(req.utterance)["clean_text"],
                                fsm_state=res.get("fsm_state", ""), ward=ward_lbl, persona=scrub_pii_and_aadhaar(req.persona_name)["clean_text"])
         save_conversation_turn("browser", "agent", res.get("reply", ""),
@@ -474,6 +512,36 @@ def update_dpdp_consent(req: DpdpConsentRequest, request: Request) -> dict[str, 
 @app.get("/api/workflow/draft")
 def read_grievance_draft(request: Request, session_id: str = Query(min_length=1, max_length=128)) -> JSONResponse:
     return JSONResponse({"grievance_draft": get_grievance_draft(scoped_session(request, session_id))}, headers={"Cache-Control": "no-store"})
+
+
+class GccDraftEdit(BaseModel):
+    revision: int = Field(ge=1)
+    narrative: str | None = Field(default=None, max_length=GCC_DESCRIPTION_LIMIT)
+    narrative_ta: str | None = Field(default=None, max_length=GCC_DESCRIPTION_LIMIT)
+    remove_attachment: bool = False
+
+
+@app.patch("/api/workflow/draft")
+def edit_grievance_draft(req: GccDraftEdit, request: Request) -> dict:
+    session = consent_session(request)
+    changes = {}
+    for field, value in (("gcc_narrative", req.narrative), ("gcc_narrative_ta", req.narrative_ta)):
+        if value is None:
+            continue
+        narrative = scrub_pii_and_aadhaar(value)
+        if narrative["pii_masked"] or narrative["aadhaar_blocked"] or not narrative["clean_text"].strip():
+            raise HTTPException(422, "Use incident details only. Remove identification and contact information.")
+        if re.search(r"spark|live\s*wir|exposed (?:live )?wir|தீப்பொறி|மின்சாரம் தாக்கி", narrative["clean_text"], re.I):
+            raise HTTPException(422, "For a live electrical hazard, stay clear and call 1912. Report it as a new turn to stop this draft.")
+        changes[field] = narrative["clean_text"]
+    if req.remove_attachment:
+        changes["gcc_attachment"] = None
+    if not changes:
+        raise HTTPException(422, "Specify a draft change.")
+    draft = revise_gcc_draft(session, req.revision, changes)
+    if not draft:
+        raise HTTPException(409, "The draft changed. Reload or review the latest draft before editing.")
+    return {"grievance_draft": draft}
 
 
 @app.get("/api/civic/channels")
@@ -772,6 +840,8 @@ def telemetry_summary(version: str = "all") -> dict[str, Any]:
 @app.post("/api/stt")
 async def transcribe_audio_clip(request: Request, audio: UploadFile = File(...), lang: str = "ta-IN") -> JSONResponse:
     """Optional backend STT endpoint routing recorded WebM/WAV clips to Sarvam Saaras or local whisper-server."""
+    session_id = consent_session(request)
+    original_draft = get_grievance_draft(session_id) if auth_required() else None
     raw = await audio.read()
     size_kb = round(len(raw) / 1024, 1)
     sarvam_key = _read_env_value("SARVAM_API_KEY")
@@ -805,19 +875,27 @@ async def transcribe_audio_clip(request: Request, audio: UploadFile = File(...),
                     "Content-Type": f"multipart/form-data; boundary={boundary}",
                 },
             )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                parsed = json.loads(resp.read().decode("utf-8"))
-                txt = str(parsed.get("transcript", "")).strip()
-                if auth_required() and re.fullmatch(r"(?:confirm|உறுதி|urudhi|uruthi)[\s.!?,]*", txt, re.I):
-                    turn = turn_context.get()
-                    citizen = current_citizen(request)
-                    if citizen and turn:
-                        STORE.set_json(f"spoken-confirm:{citizen}:{turn[1]}", {"heard": True}, ttl_sec=90)
-                log_event("stt.sarvam_saaras", "Transcribed audio clip", {
-                    "size_kb": size_kb, "lang": lang,
-                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
-                })
-                return JSONResponse({"ok": True, "provider": "sarvam-saaras", "transcript": txt})
+            def transcribe() -> dict:
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    return json.loads(response.read().decode("utf-8"))
+
+            parsed = await run_in_threadpool(transcribe)
+            txt = str(parsed.get("transcript", "")).strip()
+            if not has_dpdp_consent(session_id):
+                return JSONResponse({"detail": "Processing consent was withdrawn."}, status_code=403)
+            if auth_required() and re.fullmatch(r"(?:confirm|உறுதி|urudhi|uruthi)[\s.!?,]*", txt, re.I):
+                turn = turn_context.get()
+                citizen = current_citizen(request)
+                draft = get_grievance_draft(session_id)
+                if (citizen and turn and draft and original_draft and draft["status"] == "needs_confirmation"
+                        and draft["revision"] == original_draft["revision"]):
+                    STORE.set_json(f"spoken-confirm:{citizen}:{turn[1]}",
+                                   {"session": session_id, "revision": draft["revision"]}, ttl_sec=90)
+            log_event("stt.sarvam_saaras", "Transcribed audio clip", {
+                "size_kb": size_kb, "lang": lang,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+            })
+            return JSONResponse({"ok": True, "provider": "sarvam-saaras", "transcript": txt})
         except Exception as exc:
             log_event("stt.sarvam_error", type(exc).__name__, {"size_kb": size_kb}, level="WARN")
 

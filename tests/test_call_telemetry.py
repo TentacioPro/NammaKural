@@ -10,10 +10,13 @@ def test_telemetry_correlates_and_deduplicates_browser_playback(monkeypatch, tmp
     monkeypatch.setattr(main, "save_conversation_turn", lambda *args, **kwargs: None)
     client = TestClient(main.app)
     call_id, turn_id = str(uuid4()), str(uuid4())
+    session = str(uuid4())
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
     headers = {"X-NK-Call-ID": call_id, "X-NK-Turn-ID": turn_id}
     logger.log_event("client.ttfa", "private historical details", {"latency_ms": 1300})
     response = client.post("/api/workflow/turn", json={
         "utterance": "Synthetic landmark road is flooded",
+        "session_id": session,
         "llm_mode": "offline", "input_mode": "voice",
     }, headers=headers)
     assert response.is_success
@@ -33,6 +36,9 @@ def test_telemetry_correlates_and_deduplicates_browser_playback(monkeypatch, tmp
     assert client.post("/api/telemetry/browser", json={**playback, "turn_id": str(uuid4())}).status_code == 202
     assert client.post("/api/telemetry/browser", json={**playback, "speech_to_playback_ms": 100}).status_code == 422
     assert client.post("/api/telemetry/browser", json={
+        "kind": "call.interrupted", "call_id": call_id, "turn_id": turn_id, "played_ms": 150,
+    }).status_code == 202
+    assert client.post("/api/telemetry/browser", json={
         "kind": "call.ended", "call_id": call_id, "duration_ms": 7000,
     }).status_code == 202
 
@@ -40,6 +46,12 @@ def test_telemetry_correlates_and_deduplicates_browser_playback(monkeypatch, tmp
     assert response.is_success
     data = response.json()
     assert data["selected_call"]["duration_ms"] == 7000
+    analysis = data["selected_call"]["analysis"]
+    assert analysis["workflow_turns"] == 1
+    assert analysis["replies_played"] == 1
+    assert analysis["interruptions"] == 1
+    assert analysis["sentiment_unscored"] == 1
+    assert analysis["speech_to_playback"]["p50"] == 1600
     turn, = data["selected_call"]["turns"]
     assert turn["id"] == turn_id
     stages = [event["stage"] for event in turn["events"]]

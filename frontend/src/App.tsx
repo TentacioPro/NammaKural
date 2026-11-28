@@ -5,6 +5,7 @@ import VoiceAgentPage from "./pages/VoiceAgentPage";
 import DebugPage from "./pages/DebugPage";
 import TracesPage from "./pages/TracesPage";
 import TelemetryPage from "./pages/TelemetryPage";
+import ConversationsPage from "./pages/ConversationsPage";
 import { ChannelsPage, RequestsPage, SignInPage, type AuthStatus } from "./pages/CitizenPages";
 
 export default function App() {
@@ -66,7 +67,7 @@ export default function App() {
             Voice Studio
           </NavLink>
           <NavLink to="/channels" className="nk-tab">Channels</NavLink>
-          {auth.signed_in && <NavLink to="/requests" className="nk-tab">My requests</NavLink>}
+          <NavLink to="/requests" className="nk-tab">My requests</NavLink>
           {auth.operator && <>
           <NavLink to="/debug" className={({ isActive }) => `nk-tab${isActive ? " active" : ""}`}>
             <Bug size={15} />
@@ -80,6 +81,7 @@ export default function App() {
             <Activity size={15} />
             Telemetry
           </NavLink>
+          <NavLink to="/conversations" className="nk-tab">Conversations</NavLink>
           <a
             href="http://localhost:6006"
             target="_blank"
@@ -107,12 +109,17 @@ export default function App() {
       <main className="nk-main">
         {authError && <p role="status">Could not refresh sign-in status. Try again.</p>}
         <Routes>
-          <Route path="/" element={<VoiceAgentPage signedIn={auth.signed_in} />} />
+          <Route path="/" element={<VoiceAgentPage signedIn={auth.signed_in} localDemo={auth.local_demo} />} />
           <Route path="/channels" element={<ChannelsPage />} />
-          <Route path="/requests" element={auth.signed_in ? <RequestsPage /> : <p>Request history requires mobile sign-in.</p>} />
+          <Route path="/requests" element={auth.signed_in ? <RequestsPage /> : <section className="nk-card nk-telemetry-panel">
+            <h1>My requests</h1>
+            <p>Private request history is available after phone sign-in. This local demo lets you draft and copy a grievance in Voice Studio.</p>
+            <NavLink to="/">Back to Voice Studio</NavLink>
+          </section>} />
           <Route path="/debug" element={auth.operator ? <DebugPage /> : <p>Operator access required.</p>} />
           <Route path="/traces" element={auth.operator ? <TracesPage /> : <p>Operator access required.</p>} />
           <Route path="/telemetry" element={auth.operator ? <TelemetryPage /> : <p>Operator access required.</p>} />
+          <Route path="/conversations" element={auth.operator ? <ConversationsPage /> : <p>Operator access required.</p>} />
         </Routes>
       </main>
     </>

@@ -5,6 +5,7 @@ export interface AuthStatus {
   configured: boolean;
   signed_in: boolean;
   operator: boolean;
+  local_demo: boolean;
 }
 
 export interface Channel {
@@ -54,7 +55,7 @@ export function SignInPage({ configured, onSignedIn }: { configured: boolean; on
   return (
     <section className="nk-card nk-signin">
       <h1>Sign in to NammaKural</h1>
-      <p>Verify your mobile number to open Voice Studio and keep a private history of your grievances.</p>
+      <p>Use an SMS code to verify that you control this phone number. We never ask for an Aadhaar number.</p>
       {!configured ? <p role="status">Mobile sign-in is unavailable until the SMS provider is configured.</p> : (
         <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <label>Indian mobile number

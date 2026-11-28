@@ -40,7 +40,13 @@ def auth_required() -> bool:
     return os.getenv("NK_AUTH_REQUIRED") == "1" or bool(os.getenv("VERCEL") or provider_config()[0])
 
 
+def local_demo_enabled() -> bool:
+    return not auth_required() and os.getenv("NK_LOCAL_DEMO") == "1"
+
+
 def current_citizen(request: Request) -> str | None:
+    if auth_required() and not provider_config()[0]:
+        return None
     if "nk.citizen" in request.scope:
         return request.scope["nk.citizen"]
     try:
@@ -103,6 +109,7 @@ def sign_in_status(request: Request) -> JSONResponse:
     return JSONResponse({
         "required": auth_required(), "configured": bool(provider_config()[0]),
         "signed_in": bool(current_citizen(request)), "operator": operator_allowed(request),
+        "local_demo": local_demo_enabled(),
     }, headers={"Cache-Control": "no-store"})
 
 
@@ -189,6 +196,8 @@ class SavedRequest(BaseModel):
 @router.post("/requests")
 def save_draft(body: SavedRequest, request: Request) -> dict:
     from backend.agent_workflow import get_grievance_draft
+    from backend.call_telemetry import turn_context
+    from backend.logger import log_event
 
     citizen = _must_be_signed_in(request)
     draft_id = scoped_session(request, str(body.session_id))
@@ -205,6 +214,8 @@ def save_draft(body: SavedRequest, request: Request) -> dict:
         )
         if not result.rowcount:
             raise HTTPException(409, "This request has a recorded filing reference. Start a new grievance to save changes.")
+    if turn_context.get():
+        log_event("call.saved")
     return {"saved": True}
 
 

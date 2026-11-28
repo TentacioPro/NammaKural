@@ -27,26 +27,95 @@ interface Turn {
   events: { stage: string; ts: number; data: Record<string, number | string> }[];
 }
 
-interface Telemetry {
+export interface ConversationAnalysis {
+  outcome: string;
+  intent: string | null;
+  destination: string | null;
+  checks_remaining: number | null;
+  workflow_turns: number;
+  replies_played: number;
+  interruptions: number;
+  provider_errors: number;
+  review_approved: boolean;
+  draft_saved: boolean;
+  last_phase: string | null;
+  sentiment: { positive_cue: number; frustration_cue: number; mixed: number };
+  sentiment_unscored: number;
+  speech_to_playback: { count: number; p50: number | null; p95: number | null };
+  post_transcript: { count: number; p50: number | null; p95: number | null };
+  usage: Record<string, number>;
+}
+
+export interface Telemetry {
   history: Cohort[];
   calls: Run[];
-  selected_call: (Omit<Run, "turn_count"> & { turns: Turn[] }) | null;
+  selected_call: (Omit<Run, "turn_count"> & { turns: Turn[]; analysis: ConversationAnalysis }) | null;
   recent?: { calls_with_drafts: number; ready_for_review: number; waiting_location: number; waiting_details: number; cooldown: number; turns_to_review_p50: number | null };
 }
 
-const clock = new Intl.DateTimeFormat("en-IN", {
+export const clock = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata", day: "numeric", month: "short",
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
-function ms(value?: number | null) {
+export function ms(value?: number | null) {
   return value == null ? "—" : `${Math.round(value).toLocaleString()} ms`;
 }
 
-function callLength(value: number | null) {
+export function callLength(value: number | null) {
   if (value === null) return "End time unavailable";
   const seconds = Math.floor(value / 1000);
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+const TARGET_MS = 500;
+
+function LatencyBars({ samples, target }: { samples: { label: string; value: number | undefined }[]; target?: number }) {
+  const available = samples.some((sample) => sample.value !== undefined);
+  if (!available) return <p>No measurements for this call.</p>;
+  const max = Math.max(1, target || 0, ...samples.map((sample) => sample.value || 0));
+  return <ul className="nk-latency-bars">
+    {samples.map(({ label, value }) => <li key={label}>
+      <span>{label}</span>
+      <span className="nk-latency-track" aria-hidden="true">
+        <span className={target && value !== undefined && value > target ? "over-target" : ""}
+          style={{ width: `${100 * (value || 0) / max}%` }} />
+        {target && <i style={{ left: `${100 * target / max}%` }} />}
+      </span>
+      <strong>{ms(value)}</strong>
+    </li>)}
+  </ul>;
+}
+
+function LatencyBreakdown({ turns }: { turns: Turn[] }) {
+  const stageValue = (turn: Turn, stage: string, key: string) => {
+    const value = turn.events.find((event) => event.stage === stage)?.data[key];
+    return typeof value === "number" ? value : undefined;
+  };
+  const p50 = (stage: string, key: string) => {
+    const samples = turns.map((turn) => stageValue(turn, stage, key)).filter((v): v is number => v !== undefined).sort((a, b) => a - b);
+    return samples[Math.ceil(samples.length * 0.5) - 1];
+  };
+  const e2e = p50("call.playback", "speech_to_playback_ms");
+  const wait = p50("call.playback", "endpoint_wait_ms");
+  return <section className="nk-card nk-telemetry-panel" aria-labelledby="target-heading">
+    <h2 id="target-heading">Gap to 500 ms</h2>
+    <p>{e2e === undefined ? "Speech-end-to-playback was unavailable for this call."
+      : `Median speech → playback ${ms(e2e)} · ${e2e > TARGET_MS ? `${ms(e2e - TARGET_MS)} above target` : "within target"}`}</p>
+    <LatencyBars target={TARGET_MS} samples={turns.map((turn, index) => ({
+      label: `Turn ${index + 1}`, value: stageValue(turn, "call.playback", "speech_to_playback_ms"),
+    }))} />
+    <h3>Median stage timings</h3>
+    <LatencyBars samples={[
+      { label: "Silence wait", value: wait },
+      { label: "Transcription", value: p50("call.playback", "browser_stt_ms") },
+      { label: "Workflow incl. model", value: p50("call.workflow", "latency_ms") },
+      { label: "TTS first byte", value: p50("tts.sarvam_stream_ttfb", "latency_ms") },
+      { label: "Transcript → playback", value: p50("call.playback", "post_transcript_ms") },
+    ]} />
+    <p>{wait !== undefined && wait > TARGET_MS ? "Silence wait alone exceeds the 500 ms target. " : ""}
+      The line marks the target. Stage medians can overlap. The browser estimates when speech ended.</p>
+  </section>;
 }
 
 export default function TelemetryPage() {
@@ -56,7 +125,7 @@ export default function TelemetryPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [live, setLive] = useState(true);
   const [error, setError] = useState(false);
-  const [metric, setMetric] = useState<Cohort["metric"]>("legacy_playback");
+  const [metric, setMetric] = useState<Cohort["metric"]>("speech_to_playback");
 
   useEffect(() => {
     const abort = new AbortController();
@@ -99,6 +168,7 @@ export default function TelemetryPage() {
       </header>
       {error && <p role="status">Telemetry couldn’t refresh. Use Refresh to retry.</p>}
       {!data && !error && <p role="status">Loading call history…</p>}
+      {run && <LatencyBreakdown turns={run.turns} />}
       {data?.recent && data.recent.calls_with_drafts > 0 && (
         <section className="nk-card nk-telemetry-panel" aria-labelledby="outcome-heading">
           <h2 id="outcome-heading">Where recent calls stopped</h2>
@@ -119,6 +189,7 @@ export default function TelemetryPage() {
           <div>
             <h2 id="run-heading">Call detail</h2>
             {run && <p>{clock.format(run.first_ts * 1000)} IST · {callLength(run.duration_ms)} · {run.turns.length} turns · {run.version}{run.build && ` · ${run.build}`}</p>}
+            {run && <Link to={`/conversations?call=${run.id}`}>Review conversation outcome</Link>}
           </div>
           {Boolean(data?.calls.length) && (
             <select className="nk-select" aria-label="Choose call" value={selection} onChange={(event) =>
@@ -200,6 +271,11 @@ export default function TelemetryPage() {
           : "Starts at the browser’s estimated end of speech and includes recognition and playback startup."}</p>
         {data && !history.length && <p>No samples for this measurement.</p>}
         {history.length > 0 && (
+          <>
+          <LatencyBars target={metric === "speech_to_playback" ? TARGET_MS : undefined}
+            samples={history.slice(0, 8).map((entry, index) => ({
+              label: `${entry.day} · ${entry.build.split(" ")[0] || entry.version} (${index + 1})`, value: entry.p50 ?? undefined,
+            }))} />
           <div className="nk-telemetry-table" tabIndex={0} role="region" aria-label="Daily latency by build">
             <table className="nk-table">
               <thead><tr><th>Date (IST)</th><th>Agent version</th><th>Build</th><th>Samples</th><th>P50</th><th>P95</th></tr></thead>
@@ -211,6 +287,7 @@ export default function TelemetryPage() {
               ))}</tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

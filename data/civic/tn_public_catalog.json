@@ -181,12 +181,29 @@
       "scope": "Greater Chennai civic infrastructure",
       "coverage": "visible_controls",
       "access": "Public wizard; OTP control is displayed for the mobile-sharing path. Anonymous progression and server validation were not exercised.",
+      "contract": {
+        "version": "gcc-pgrs-2026-11-28",
+        "reviewed_at": "2026-11-28",
+        "url": "https://gccservices.in/pgr/registercomplaints",
+        "steps": [
+          {"title": "Complainant details", "fields": ["share_mobile", "mobile", "mobile_otp", "share_email", "email", "name", "gender"]},
+          {"title": "Incident location", "fields": ["location_search", "street", "landmark", "latitude", "longitude"]},
+          {"title": "Complaint details", "fields": ["category", "subcategory", "description", "photo"]},
+          {"title": "Review and portal verification", "fields": []}
+        ],
+        "streetlight_category_hint": "Street Light",
+        "subcategory_options": null,
+        "attachment_limit_bytes_exclusive": 1000000,
+        "review_otp_visible": true,
+        "server_validation_verified": false
+      },
       "sources": [
         "gcc-form",
         "gcc-contact",
         "gcc-whatsapp"
       ],
       "channels": {
+        "web": "https://gccservices.in/pgr/registercomplaints",
         "phone": "1913",
         "whatsapp": "https://wa.me/919445061913"
       },
@@ -359,6 +376,7 @@
         "Live street and complaint dropdown values and codes",
         "All requiredness and server-side validation rules",
         "Whether the no-mobile choice works through submission",
+        "Whether video is accepted for this category: review mentions image/video, while the public upload input accepts images",
         "When the alternate complaint controls are activated"
       ],
       "channel_evidence": {

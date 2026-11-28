@@ -4,6 +4,8 @@ Updated: `2026-11-28 15:05 IST` · Branch: `voice/grievance-e2e-flow-v1` · Stac
 
 ## Now
 - Active branch: `voice/grievance-e2e-flow-v1`, created from `voice/streaming-latency-v1` at `cffa1f3`. Read the [end-to-end flow/gap map](docs/architecture/END_TO_END_GRIEVANCE_FLOW_GAP_MAP.md) and [28 November cloud handoff](research/civic/2026-11-28/README.md) for scope, source evidence, telemetry, test limits and open decisions.
+- [Ward 103 pilot](specs/012-gcc-streetlight-pilot/SPEC.md): explicit consent, public GCC contract, editable incident narratives, linked attachment metadata, safety interrupt and revision-bound voice review on the React HTTP path. Verify real SMS and Tamil microphone behavior before rollout.
+- [Conversation recovery and review](specs/013-civic-conversation-review/SPEC.md): civic-only React replies, interruption capture and resume, speech-to-playback charts, redacted per-call outcomes and Azure reference for a future realtime experiment.
 - Product direction: Tamil/Tanglish grievance intake and channel-specific draft review. Voice, text and consented GPS share the draft. Mobile OTP requires the configured provider. Filing remains citizen-led.
 - First-pass [public source register](data/civic/tn_public_catalog.json): 16 routes or service families, 24 source pages and 38 district homepages. The [e-Sevai inventory](data/civic/tn_esevai_service_index.json) has 122 published codes. These are discovery and evidence records, not proof of statewide drafting coverage.
 - The public source audit is on demand. The immediate evaluation target is verified usable drafts and citizen effort against general assistants and text-first intake. Controlled tests have not established a winner.

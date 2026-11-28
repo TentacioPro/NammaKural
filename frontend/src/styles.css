@@ -685,3 +685,49 @@ button.nk-pill {
     max-width: 92%;
   }
 }
+.nk-latency-bars {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 22px;
+  display: grid;
+  gap: 10px;
+}
+
+.nk-latency-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(24px, 1fr) max-content;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-latency-track {
+  display: block;
+  position: relative;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.nk-latency-bars li > span:first-child { overflow-wrap: anywhere; }
+
+.nk-latency-track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.nk-latency-track .over-target { background: #af452d; }
+.nk-latency-track i {
+  position: absolute;
+  inset-block: -3px;
+  border-inline-start: 2px solid var(--ink-2);
+}
+
+@media (max-width: 520px) {
+  .nk-latency-bars li {
+    grid-template-columns: minmax(0, 7rem) minmax(20px, 1fr) max-content;
+    gap: 8px;
+    font-size: .82rem;
+  }
+}

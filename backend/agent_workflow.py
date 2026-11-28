@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+from secrets import randbits
 import time
 from collections import OrderedDict
 from threading import Lock
@@ -54,6 +55,10 @@ _FLOOD_IMPACT = re.compile(
     r"can(?:not|'t) (?:walk|cross|pass)|traffic|don['’]?t know)\b|"
     r"போக முடிய|கடக்க முடிய|முழங்கால்|கணுக்கால்|போக்குவரத்து|தெரியல", re.I,
 )
+_PUBLIC_STREETLIGHT = re.compile(r"street\s*light|street[ -]lamp|தெரு\s*விளக்கு|ஸ்ட்ரீட்\s*லைட்", re.I)
+_ROLE_QUESTION = re.compile(r"\b(?:job|what (?:can|do) you|grievance agent|grievance request|voice.{0,15}process)\b|உங்க வேலை|என்ன உதவி", re.I)
+_RESUME_REQUEST = re.compile(r"^(?:continue|go on|repeat(?: that)?|wait|hold on|சொல்லுங்க|தொடருங்க|மீண்டும் சொல்லுங்க|இருங்க)[\s.!?,]*$", re.I)
+_END_CALL = re.compile(r"^(?:please )?(?:end (?:the )?call|hang up|cut the call|அழைப்பை முடிங்க|கால் கட் பண்ணுங்க)[\s.!?,]*$", re.I)
 
 
 def set_workflow_consent(session_id: str, consented: bool) -> dict[str, Any]:
@@ -63,8 +68,14 @@ def set_workflow_consent(session_id: str, consented: bool) -> dict[str, Any]:
                 if key[0] == session_id:
                     del _SESSIONS[key]
                     STORE.set_json(f"slots:{key[0]}:{key[1]}", {}, ttl_sec=1)
-            STORE.set_json(f"slots:{session_id}:tn", {}, ttl_sec=1)
+            for pack in REGISTRY.list_summaries():
+                STORE.set_json(f"slots:{session_id}:{pack['state_code']}", {}, ttl_sec=1)
         return record_dpdp_consent(session_id, consented)
+
+
+def _turn_has_consent(session_id: str | None) -> bool:
+    # In-process synthetic replays can run without a session. The HTTP endpoint requires a session.
+    return session_id is None or has_dpdp_consent(session_id)
 
 
 def _remember(key: tuple[str, str], slots: dict[str, Any]) -> None:
@@ -203,6 +214,14 @@ def _capture_slots(slots: dict[str, Any], candidate: dict[str, Any], text: str) 
             slots.pop("duration_days", None)
             slots.pop("impact", None)
         slots.update(issue=candidate["service_id"], urgency=candidate["urgency"])
+        if candidate["service_id"] == "streetlight_eb" and _PUBLIC_STREETLIGHT.search(text):
+            slots["public_streetlight_reported"] = True
+        elif candidate["service_id"] != "streetlight_eb":
+            slots.pop("gcc_pilot", None)
+            slots.pop("public_streetlight_reported", None)
+            slots.pop("gcc_narrative", None)
+            slots.pop("gcc_narrative_ta", None)
+            slots.pop("gcc_attachment", None)
     duration = _PROBLEM_DAYS.search(text)
     if slots.get("issue") and duration:
         slots["duration_days"] = int(duration[1])
@@ -237,7 +256,7 @@ def _with_slots(analysis: dict[str, Any], slots: dict[str, Any]) -> dict[str, An
 
 
 def get_grievance_draft(session_id: str) -> dict[str, Any] | None:
-    if not has_dpdp_consent(session_id):
+    if not session_id or not has_dpdp_consent(session_id):
         return None
     slots = STORE.get_json(f"slots:{session_id}:tn") or {}
     if not slots.get("issue"):
@@ -246,6 +265,20 @@ def get_grievance_draft(session_id: str) -> dict[str, Any] | None:
     ward = analysis["landmark"].get("ward")
     cooldown = check_cooldown(ward, analysis["service_id"], analysis["urgency"]["tier"]) if ward else None
     return build_grievance_draft(analysis, slots, cooldown)
+
+
+def revise_gcc_draft(session_id: str, revision: int, changes: dict[str, Any]) -> dict[str, Any] | None:
+    """Apply an explicit edit to the same complaint, with optimistic revision checking."""
+    key = (session_id, "tn")
+    with _SLOT_LOCK:
+        draft = get_grievance_draft(session_id)
+        if not draft or not draft.get("gcc") or draft["revision"] != revision:
+            return None
+        slots = STORE.get_json(f"slots:{session_id}:tn") or {}
+        edited = {**slots, **changes, "complaint_version": revision + 1}
+        _remember(key, edited)
+        STORE.set_json(f"slots:{session_id}:tn", edited, ttl_sec=3600)
+        return get_grievance_draft(session_id)
 
 
 def execute_tool(name: str, args: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
@@ -618,8 +651,17 @@ def _node_safety_and_vad(state: _GraphState) -> dict[str, Any]:
     lang = state.get("lang", "tanglish")
     dpdp_consented = state.get("dpdp_consented", True)
 
+    if not dpdp_consented and session_id:
+        set_workflow_consent(session_id, False)
+    if not dpdp_consented or not _turn_has_consent(session_id):
+        return {"early_return": _consent_blocked()}
+
     safe_input = scrub_pii_and_aadhaar(utterance if session_id else f"{combined_text} {utterance}")["clean_text"]
     if life_safety_helpline(safe_input):
+        if session_id:
+            with _SLOT_LOCK:
+                _SESSIONS.pop((session_id, "tn"), None)
+                STORE.set_json(f"slots:{session_id}:tn", {}, ttl_sec=1)
         urgency = classify_sentiment_urgency(safe_input)
         return {
             "early_return": {
@@ -630,11 +672,6 @@ def _node_safety_and_vad(state: _GraphState) -> dict[str, Any]:
                 **speech_fields(urgency.action_ta if lang == "ta" else urgency.action_en, urgency.action_ta),
             }
         }
-    if not dpdp_consented and session_id:
-        set_workflow_consent(session_id, False)
-    if not dpdp_consented or not has_dpdp_consent(session_id):
-        return {"early_return": _consent_blocked()}
-
     scrub_latest = scrub_pii_and_aadhaar(utterance)
     scrub_combined = scrub_pii_and_aadhaar(combined_text)
     if scrub_latest["aadhaar_blocked"] or scrub_combined["aadhaar_blocked"]:
@@ -656,6 +693,12 @@ def _node_safety_and_vad(state: _GraphState) -> dict[str, Any]:
 
     clean_latest = scrub_latest["clean_text"]
     clean_combined = scrub_combined["clean_text"]
+    if state.get("grievance_only") and _END_CALL.fullmatch(clean_latest.strip()):
+        return {"early_return": {
+            "fsm_state": "CALL_END", "action": "end_call", "tool_trace": [],
+            **speech_fields("I’ll end the call. Your current draft stays in Voice Studio.",
+                            "அழைப்பை இப்ப முடிக்கிறேன். தயார் செய்த வரைவு இங்கேயே இருக்கும்."),
+        }}
     if not clean_latest and state.get("gps_lat") is not None and state.get("gps_lon") is not None:
         return {"clean_latest": "", "clean_combined": "", "pii_masked": False,
                 "vad": {"action": "process_turn", "reason": "citizen_gps"}, "early_return": None}
@@ -690,6 +733,8 @@ def _node_safety_and_vad(state: _GraphState) -> dict[str, Any]:
 def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
     """Gate 2: StatePack + RapidFuzz + GPS + correction versioning + Redis/Memory slot persistence."""
     clean_latest = state["clean_latest"]
+    if state.get("grievance_only") and _RESUME_REQUEST.fullmatch(clean_latest.strip()):
+        clean_latest = ""
     clean_combined = state["clean_combined"]
     state_code = state["state_code"]
     session_id = state.get("session_id")
@@ -700,7 +745,7 @@ def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
     state_code = latest_analysis["state_code"]
     key = (session_id, state_code) if session_id else None
     with _SLOT_LOCK:
-        if not has_dpdp_consent(session_id):
+        if not _turn_has_consent(session_id):
             if session_id:
                 STORE.set_json(f"slots:{session_id}:{state_code}", {}, ttl_sec=1)
             return {"early_return": _consent_blocked()}
@@ -716,6 +761,27 @@ def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
         prev_ward = (slots.get("match") or {}).get("ward")
         prev_duration = slots.get("duration_days")
         prev_impact = slots.get("impact")
+        prev_coordinates = (slots.get("incident_latitude"), slots.get("incident_longitude"))
+        prev_narrative = slots.get("gcc_narrative")
+        previous_match = slots.get("match") or {}
+        electrical_hazard = re.search(
+            r"spark|exposed (?:live )?wir|live\s*wir|மின் கம்பி.{0,18}(?:அறுந்த|தீப்பொறி)|தீப்பொறி",
+            clean_latest, re.I,
+        )
+        if electrical_hazard:
+            if key:
+                _SESSIONS.pop(key, None)
+                STORE.set_json(f"slots:{session_id}:{state_code}", {}, ttl_sec=1)
+            urgency = classify_sentiment_urgency("live wire")
+            return {"early_return": {
+                "fsm_state": "ELECTRICAL_SAFETY",
+                "analysis": {"urgency": urgency.__dict__},
+                "grievance_draft": None,
+                "tool_trace": [],
+                **speech_fields("Stay clear of the wire and call 1912 for the electrical hazard.",
+                                "கம்பி பக்கத்துல போகாதீங்க. மின் ஆபத்துக்கு ஒன்று ஒன்பது ஒன்று இரண்டு எண்ணை அழையுங்க."),
+                "speech_rate": 0.75,
+            }}
         if not slots and clean_combined != clean_latest:
             _capture_slots(slots, _resolve_pack_turn(clean_combined, state_code), clean_combined)
         if (state_code == "tn" and slots.get("issue") == "water_pipe"
@@ -727,27 +793,43 @@ def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
             and slots.get("issue")
             and (not (slots.get("match") or {}).get("ward") or _CORRECTION.search(clean_latest))
             and not latest_analysis["has_issue"]
-            and not latest_analysis["has_place"]
+            and not latest_analysis["has_place"] and clean_latest and not _ROLE_QUESTION.search(clean_latest)
         ):
             place = extract_landmark_text(clean_latest, awaiting_location=True)
             if place:
                 latest_analysis.update(has_place=True, landmark_text=place, landmark={**latest_analysis["landmark"], "name": place})
         _capture_slots(slots, latest_analysis, clean_latest)
+        if slots.get("public_streetlight_reported") and "Tower Park" in ((slots.get("match") or {}).get("name") or ""):
+            slots["gcc_pilot"] = True
+            if not slots.get("gcc_narrative"):
+                slots["gcc_narrative"] = (clean_latest if latest_analysis["has_issue"] else slots.get("description") or clean_latest)
+            elif latest_analysis["has_issue"] and not _CORRECTION.search(clean_latest):
+                if clean_latest not in slots["gcc_narrative"]:
+                    slots["gcc_narrative"] = f"{slots['gcc_narrative']}\n{clean_latest}"
+        if previous_match and slots.get("match") != previous_match:
+            slots.pop("incident_latitude", None)
+            slots.pop("incident_longitude", None)
         gps_accuracy = state.get("gps_accuracy_m")
-        if (not latest_analysis["has_place"] and not (slots.get("match") or {}).get("ward")
-                and gps_lat is not None and gps_lon is not None and (gps_accuracy is None or gps_accuracy <= 100)):
+        if (not latest_analysis["has_place"] and gps_lat is not None and gps_lon is not None
+                and (gps_accuracy is None or gps_accuracy <= 100)):
             gps = _resolve_pack_turn("", state_code, gps_lat, gps_lon)
             gps_ward = gps["landmark"].get("ward")
             area = slots.get("area")
-            if gps_ward and (not slots.get("landmark") or gps_ward in _GPS_AREA_WARDS.get(area, set())):
+            current_ward = (slots.get("match") or {}).get("ward")
+            if slots.get("gcc_pilot") and current_ward and gps_ward == current_ward == "Ward 103":
+                slots.update(incident_latitude=gps_lat, incident_longitude=gps_lon)
+            elif gps_ward and not current_ward and (not slots.get("landmark") or gps_ward in _GPS_AREA_WARDS.get(area, set())):
                 reported = slots.get("reported_landmark")
                 _capture_slots(slots, gps, "")
-                slots.update(location_source="gps", area=area, reported_landmark=reported)
-        ver = int(slots.get("complaint_version") or 1)
+                slots.update(location_source="gps", area=area, reported_landmark=reported,
+                             incident_latitude=gps_lat, incident_longitude=gps_lon)
+        ver = int(slots.get("complaint_version") or (randbits(44) + 1 if session_id else 1))
         if ((prev_lm and slots.get("landmark") != prev_lm) or (prev_issue and slots.get("issue") != prev_issue)
                 or (prev_ward and (slots.get("match") or {}).get("ward") != prev_ward)
                 or (prev_duration is not None and slots.get("duration_days") != prev_duration)
-                or (prev_impact and slots.get("impact") != prev_impact)):
+                or (prev_impact and slots.get("impact") != prev_impact)
+                or (prev_lm and prev_coordinates != (slots.get("incident_latitude"), slots.get("incident_longitude")))
+                or (prev_narrative and slots.get("gcc_narrative") != prev_narrative)):
             ver += 1
         slots["complaint_version"] = ver
         snapshot = slots.copy()
@@ -771,9 +853,10 @@ def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
     model_used = "deterministic-tanglish-v1"
     llm_mode = state.get("llm_mode", "offline")
 
-    first_backend = next(iter(chat_backends(llm_mode)), None) if llm_mode != "offline" else None
+    first_backend = (next(iter(chat_backends(llm_mode)), None)
+                     if llm_mode != "offline" and not state.get("grievance_only") and not slots.get("gcc_pilot") else None)
     if (
-        clean_latest and llm_mode != "offline" and not state.get("grievance_only")
+        clean_latest and llm_mode != "offline" and not state.get("grievance_only") and not slots.get("gcc_pilot")
         and ctx["analysis"]["urgency"]["tier"] != "CRITICAL_SAFETY"
         and first_backend is not None
         and first_backend.get("provider") != "sarvam-cloud"
@@ -809,7 +892,9 @@ def _node_slot_and_nlu(state: _GraphState) -> dict[str, Any]:
     draft = build_grievance_draft(analysis, slots, ctx.get("cooldown"))
     if draft and draft["status"] == "needs_details":
         fsm_state = "DISAMBIGUATE"
-    if not has_dpdp_consent(session_id):
+    if slots.get("gcc_pilot") and draft and draft["status"] == "needs_location":
+        fsm_state = "DISAMBIGUATE"
+    if not _turn_has_consent(session_id):
         return {"early_return": _consent_blocked()}
 
     return {
@@ -874,8 +959,20 @@ def _node_respond_deterministic(state: _GraphState) -> dict[str, Any]:
     if state.get("llm_reply"):
         return {}
     draft = state.get("grievance_draft") or {}
+    if state["slots"].get("gcc_pilot") and draft.get("status") == "needs_location":
+        spoken = "இந்த இடத்துக்கு டவர் பார்க் வார்டை உறுதி செய்ய முடியலை. சரியான அடையாளத்தை சொல்லுங்க, இல்லன்னா ஆயிரத்து நூறு எண்ணை அழையுங்க."
+        display = "I couldn't verify the Tower Park route for that location. Share the incident landmark, or call the Tamil Nadu CM Helpline at 1100."
+        return {"llm_reply": spoken if state.get("lang") == "ta" else display, "llm_tts": spoken}
+    if draft.get("gcc") and draft["status"] == "needs_confirmation":
+        spoken = ("டவர் பார்க் பின்பக்கம், ஐந்தாவது அவென்யூ, வார்டு நூற்றி மூன்றுல தெருவிளக்கு எரியலைன்னு சென்னை மாநகராட்சிக்கான வரைவு. "
+                  "விவரம் சரின்னா, தனித்தனியா இரண்டு தடவை உறுதின்னு சொல்லுங்க.")
+        display = ("GCC PGRS draft for a non-working streetlight at Tower Park Back Side, Vth Avenue, Ward 103. "
+                   "If the details are right, say உறுதி or Confirm in two separate turns.")
+        return {"llm_reply": spoken if state.get("lang") == "ta" else display, "llm_tts": spoken}
     if draft.get("status") == "needs_details":
         prompt, spoken = (
+            ("Can you shorten the portal description to 400 characters?", "புகார் விவரத்தை நானூறு எழுத்துக்குள்ள சுருக்கி எழுத முடியுமா?")
+            if draft["next_field"] == "gcc_description_length" else
             ("Is the road blocked or still passable? Say so if you’re unsure.", "சாலை அடைஞ்சிருக்கா, இல்ல போக முடியுதா? தெரியலைன்னா அதையும் சொல்லுங்க.")
             if draft["next_field"] == "impact" else
             ("How many days has this problem been happening?", "இந்தப் பிரச்சனை எத்தனை நாளா இருக்கு?")
@@ -888,6 +985,10 @@ def _node_respond_deterministic(state: _GraphState) -> dict[str, Any]:
     clean_latest = state["clean_latest"]
 
     if fsm_state == "TRIAGE":
+        if state.get("grievance_only"):
+            spoken = "நான் நம்ம குரல். உங்கள் புகாரை கேட்டு ஒரு வரைவு தயார் பண்ணுவேன். என்ன பிரச்சனைன்னு சொல்லுங்க."
+            display = "I’m NammaKural. Tell me what happened and I’ll prepare a grievance draft for you to review and submit."
+            return {"llm_reply": spoken if lang == "ta" else display, "llm_tts": spoken}
         if lang == "ta":
             reply = f'"{clean_latest}" — என்ன பிரச்சனை அல்லது உதவி தேவை, எந்த இடம்னு சொல்லுங்கள்.'
         elif lang == "tanglish":
@@ -944,7 +1045,7 @@ def _node_finalize(state: _GraphState) -> dict[str, Any]:
     fsm_state = state["fsm_state"]
     slots = state["slots"]
     session_id = state.get("session_id")
-    if not has_dpdp_consent(session_id):
+    if not _turn_has_consent(session_id):
         return {"response": _consent_blocked()}
 
     raw_reply = state.get("llm_reply") or ""
@@ -1005,7 +1106,7 @@ def _node_finalize(state: _GraphState) -> dict[str, Any]:
             otp_verified=state.get("otp_verified", False),
             hitl_approved=(fsm_state == "DISPATCH"),
         )
-        if fsm_state in ("HITL_SEAL", "DISPATCH")
+        if fsm_state in ("HITL_SEAL", "DISPATCH") and analysis["urgency"]["tier"] != "CRITICAL_SAFETY"
         else None
     )
     return {
@@ -1018,13 +1119,14 @@ def _node_finalize(state: _GraphState) -> dict[str, Any]:
             "aadhaar_blocked": False,
             "pii_masked": state.get("pii_masked", False),
             "complaint_version": int(slots.get("complaint_version") or 1),
-            "text_contract": {"raw_asr": state["utterance"], "normalized_text": state["clean_latest"]},
+            "text_contract": {"normalized_text": state["clean_latest"]},
             "analysis": analysis,
             "slots": _public_slots(slots),
             "cooldown": state["ctx"].get("cooldown"),
             "preview_packet": preview_packet,
             "grievance_draft": state.get("grievance_draft"),
             **speech_fields(safe_reply, tts_out),
+            "speech_rate": 0.75 if (state.get("grievance_draft") or {}).get("gcc") else 1.0,
             "tool_trace": tool_trace,
         }
     }
@@ -1037,7 +1139,7 @@ def _route_after_safety(state: _GraphState) -> str:
 def _route_after_nlu(state: _GraphState) -> str:
     if state.get("early_return") is not None:
         return END
-    if state.get("grievance_only"):
+    if state.get("grievance_only") or state["slots"].get("gcc_pilot"):
         return "respond_deterministic"
     if state.get("llm_mode") != "offline" and state["analysis"]["urgency"]["tier"] != "CRITICAL_SAFETY":
         return "respond_conversational"

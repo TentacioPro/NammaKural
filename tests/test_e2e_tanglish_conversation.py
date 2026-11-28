@@ -27,6 +27,7 @@ def test_e2e_tanglish_conversation_flow(monkeypatch) -> None:
     monkeypatch.setattr(agent_workflow, "chat_message", fake_chat)
 
     sid = f"e2e-{uuid.uuid4().hex[:8]}"
+    agent_workflow.set_workflow_consent(sid, True)
     turns = [
         "Vanakkam! Epdi irukinga, enna help pannuvinga?",
         "Anna Nagar-la streetlight eriyala, romba irutta irukku",
@@ -49,13 +50,13 @@ def test_e2e_tanglish_conversation_flow(monkeypatch) -> None:
             dpdp_consented=True,
         )
         assert res["display_text"]
-        assert res["tts_text"] == res["display_text"]
+        assert res["tts_text"]
         replies.append(res["display_text"])
         history.extend([{"role": "user", "text": u}, {"role": "agent", "text": res["display_text"]}])
         last = res
 
     assert len(set(replies)) == len(turns)
-    assert last["fsm_state"] == "HITL_SEAL"
+    assert last["fsm_state"] == "DISAMBIGUATE"
     assert last["analysis"]["landmark"]["ward"] == "Ward 102"
     assert last["complaint_version"] >= 2
 

@@ -13,7 +13,7 @@ export function turnHeaders(turn?: TurnMeasurement) {
 }
 
 export function recordBrowserMeasurement(
-  kind: "call.started" | "call.ended" | "call.playback" | "call.upload",
+  kind: "call.started" | "call.ended" | "call.playback" | "call.upload" | "call.interrupted",
   callId: string,
   turn?: TurnMeasurement,
   values?: Record<string, number | undefined>,

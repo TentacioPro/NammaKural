@@ -37,6 +37,7 @@ def test_transliterated_streetlight_survives_location_and_correction(monkeypatch
     monkeypatch.setattr(agent_workflow, "chat_message", fake_chat)
     client = TestClient(main.app)
     session = uuid4().hex
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
 
     def turn(text, session_id=session):
         response = client.post("/api/workflow/turn", json={
@@ -62,7 +63,9 @@ def test_transliterated_streetlight_survives_location_and_correction(monkeypatch
     assert third["analysis"]["landmark"]["ward"] == "Ward 102"
     detail = turn("Two lamps are out")
     assert detail["analysis"]["landmark"]["ward"] == "Ward 102"
-    assert not turn("Tower Park", uuid4().hex)["analysis"]["has_issue"]
+    fresh = uuid4().hex
+    client.post("/api/dpdp/consent", json={"session_id": fresh, "consented": True})
+    assert not turn("Tower Park", fresh)["analysis"]["has_issue"]
     if mode != "offline":
         assert detail["slots"]["note"] == "Two lamps are out"
         assert turn("Still dark")["slots"]["note"] == "Two lamps are out"
@@ -74,6 +77,7 @@ def test_session_correction_replaces_issue_and_consent_withdrawal_clears_slots(m
     monkeypatch.setattr(main, "save_conversation_turn", lambda *args, **kwargs: None)
     client = TestClient(main.app)
     session = uuid4().hex
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
 
     def turn(text):
         return client.post("/api/workflow/turn", json={"utterance": text, "combined_text": text,

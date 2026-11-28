@@ -71,7 +71,8 @@ def test_semantic_vad_ignores_backchannel_and_honors_stop() -> None:
     assert stop["vad"]["action"] == "interrupt"
 
 
-def test_otp_and_dual_confirm_hitl_gates() -> None:
+def test_otp_and_dual_confirm_hitl_gates(monkeypatch) -> None:
+    monkeypatch.setenv("NK_LOCAL_DEMO", "1")
     otp = client.post("/api/otp/send", json={"phone_masked": "+91 9840012345"}).json()
     assert otp["demo_otp_hint"] == "4829"
     sid = otp["otp_session_id"]
@@ -134,7 +135,11 @@ def test_greeting_and_mic_check_respond_naturally() -> None:
 
 
 def test_reverse_gps_and_telemetry_pii_redaction() -> None:
-    geo = client.post("/api/location/reverse", json={"lat": 13.085, "lon": 80.21}).json()
+    from uuid import uuid4
+    session = str(uuid4())
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
+    geo = client.post("/api/location/reverse", json={"lat": 13.085, "lon": 80.21},
+                      headers={"X-NK-Session-ID": session}).json()
     assert geo["landmark"]["ward"] == "Ward 103"
 
     tel = client.post(
@@ -224,5 +229,9 @@ def test_sarvam_upload_uses_v4_codemix(monkeypatch):
 
     monkeypatch.setenv("SARVAM_API_KEY", "dummy")
     monkeypatch.setattr(urllib.request, "urlopen", fetch)
-    response = client.post("/api/stt", files={"audio": ("clip.webm", b"audio", "audio/webm")})
+    from uuid import uuid4
+    session = str(uuid4())
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
+    response = client.post("/api/stt", files={"audio": ("clip.webm", b"audio", "audio/webm")},
+                           headers={"X-NK-Session-ID": session})
     assert response.json()["transcript"] == "streetlight test"

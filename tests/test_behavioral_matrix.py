@@ -32,6 +32,7 @@ def test_cooldown_applies_to_filing_and_exempts_immediate_hazards():
 
 
 def test_spoken_turn_is_bound_to_current_complaint_and_verified_otp(monkeypatch):
+    monkeypatch.setenv("NK_LOCAL_DEMO", "1")
     monkeypatch.setattr(state, "_REQUEST_HISTORY", [])
     monkeypatch.setattr(state, "_OTP_SESSIONS", {})
     with TestClient(app) as client:
@@ -50,7 +51,8 @@ def test_spoken_turn_is_bound_to_current_complaint_and_verified_otp(monkeypatch)
         assert seal("Confirm", "Ward 102", complaint_revision="old-draft")["pending_confirmation"]
         assert seal("Confirm", "Ward 102", complaint_revision="amended-draft")["pending_confirmation"]
         assert seal("உறுதி", "Ward 102", complaint_revision="amended-draft")["approved"]
-        assert not seal("Confirm", "Ward 102", mode="modal_plus_voice", modal_ok=True)["approved"]
+        assert seal("Confirm", "Ward 102", mode="modal_plus_voice", modal_ok=True)["approved"]
+        assert state.list_request_history() == []
         assert not seal("", mode="modal_plus_voice", modal_ok=True)["approved"]
         assert not seal("உறுதி", mode="modal_plus_voice")["approved"]
         assert seal("உறுதி", mode="modal_plus_voice", modal_ok=True)["approved"]

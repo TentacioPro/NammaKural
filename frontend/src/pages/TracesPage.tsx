@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 interface Event {
   stage: string;
@@ -18,7 +18,8 @@ function label(value: string) {
 }
 
 export default function TracesPage() {
-  const [selected, setSelected] = useState("");
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("call") || "";
   const [trace, setTrace] = useState<TraceData | null>(null);
   const [filter, setFilter] = useState<"all" | "location" | "details" | "errors">("all");
   const [revision, setRevision] = useState(0);
@@ -48,7 +49,8 @@ export default function TracesPage() {
       <header><h1>Turn traces</h1><p>Inspect routing and timing by turn. Citizen transcripts and coordinates are excluded from this view.</p></header>
       <section className="nk-card nk-telemetry-panel">
         <div className="nk-grievance-actions">
-          <select className="nk-select" aria-label="Choose trace call" value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <select className="nk-select" aria-label="Choose trace call" value={selected} onChange={(event) =>
+            setParams(event.target.value ? { call: event.target.value } : {}, { replace: true })}>
             <option value="">Latest call</option>
             {trace?.calls.map((call) => <option key={call.id} value={call.id}>{clock.format(call.first_ts * 1000)} · {call.turn_count} turns</option>)}
           </select>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Mic, MicOff, Volume2, ShieldCheck, Send, MapPin, RotateCcw, ChevronLeft, ChevronRight, Paperclip, X, FileText, Image as ImageIcon } from "lucide-react";
 import { RiverOrb, type OrbState, type OrbVoiceTheme } from "../components/RiverOrb";
 import { LiveWaveform } from "../components/LiveWaveform";
@@ -23,6 +24,7 @@ interface VoiceOption {
 }
 
 interface TurnResponse {
+  action?: "end_call";
   fsm_state: string;
   state_code: string;
   model: string;
@@ -40,6 +42,7 @@ interface TurnResponse {
   reply?: string;
   display_text?: string;
   tts_text?: string;
+  speech_rate?: number;
   clauses?: string[];
   tool_trace?: Array<Record<string, unknown>>;
 }
@@ -54,7 +57,15 @@ interface GrievanceDraft {
   urgency_tier: string;
   duration_days: number | null;
   impact: string | null;
-  next_field: "duration" | "impact" | null;
+  next_field: "duration" | "impact" | "gcc_description_length" | null;
+  gcc?: {
+    schema_version: string;
+    location_provenance: string[];
+    description_limit: number;
+    narrative_ta: string;
+    fields: { key: string; label: string; value: string | number | null; handling: string }[];
+    attachment: { label: string; bytes: number; portal_acceptance: string } | null;
+  };
   checklist: { checks: { label: string; complete: boolean }[]; email?: string; whatsapp?: string; web: string; citizen_enters: string[] };
   location: { landmark: string; ward: string; area: string; street: string; source?: string };
   destination: { id: string; name: string; url: string; helpline: string };
@@ -78,6 +89,14 @@ interface AttachmentInfo {
   within_gcc_1mb_limit: boolean;
   type: "document_pdf" | "street_photo" | string;
   extracted_ticket: string | null;
+  grievance_draft: GrievanceDraft;
+}
+
+interface ConversationMessage {
+  role: "user" | "agent";
+  text: string;
+  meta?: string;
+  turnId?: string;
 }
 
 const VOICE_THEMES: Record<string, OrbVoiceTheme> = {
@@ -109,11 +128,14 @@ const SAMPLE_PROMPTS = [
 ];
 
 const SESSION_KEY = "nammakural.complaint";
-const CONSENT_KEY = "nammakural.consent";
 
-export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolean }) {
+export default function VoiceAgentPage({ signedIn = false, localDemo = false }: { signedIn?: boolean; localDemo?: boolean }) {
   const [health, setHealth] = useState<HealthInfo | null>(null);
-  const [consentGranted, setConsentGranted] = useState(() => sessionStorage.getItem(CONSENT_KEY) !== "denied");
+  const [consentGranted, setConsentGranted] = useState(false);
+  const [consentPending, setConsentPending] = useState(false);
+  const [consentError, setConsentError] = useState("");
+  const [narrativeEdit, setNarrativeEdit] = useState<string | null>(null);
+  const [tamilEdit, setTamilEdit] = useState("");
   const [sessionId, setSessionId] = useState(() => sessionStorage.getItem(SESSION_KEY) || crypto.randomUUID());
   const [orbState, setOrbState] = useState<OrbState>("idle");
   const [callActive, setCallActive] = useState<boolean>(false);
@@ -131,7 +153,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
   const [locationPending, setLocationPending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [locationStatus, setLocationStatus] = useState("");
-  const [messages, setMessages] = useState<Array<{ role: "user" | "agent"; text: string; meta?: string }>>([]);
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [clientTtfaMs, setClientTtfaMs] = useState<number | null>(null);
 
   // OTP + HITL state
@@ -151,7 +173,11 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playingTurnRef = useRef<TurnMeasurement | null>(null);
+  const lastConversationTurn = useRef<TurnMeasurement | null>(null);
+  const interruptedTurns = useRef(new Set<string>());
   const ttsAbortRef = useRef<AbortController | null>(null);
+  const intakeAbortRef = useRef(new AbortController());
   const recRef = useRef<any>(null);
   const mediaRecRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -167,7 +193,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
   const complaintSessionRef = useRef(sessionId);
   const consentRef = useRef(consentGranted);
   const submitTurnRef = useRef(submitTurn);
-  const messagesRef = useRef<Array<{ role: "user" | "agent"; text: string; meta?: string }>>([]);
+  const messagesRef = useRef<ConversationMessage[]>([]);
 
   useEffect(() => {
     fetch("/api/health")
@@ -263,7 +289,18 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
     setListening(false);
   }
 
-  function stopPlayback() {
+  function stopPlayback(interrupted = false) {
+    const turn = playingTurnRef.current;
+    playingTurnRef.current = null;
+    if (interrupted && turn) {
+      const secondsPlayed = audioRef.current?.currentTime || 0;
+      interruptedTurns.current.add(turn.turnId);
+      recordBrowserMeasurement("call.interrupted", turn.callId, turn, {
+        played_ms: Math.min(120_000, Math.round(secondsPlayed * 1000)),
+      });
+      setMessages((previous) => previous.map((message) => message.turnId === turn.turnId
+        ? { ...message, meta: "Playback interrupted" } : message));
+    }
     playbackGenRef.current += 1;
     if (ttsAbortRef.current) {
       ttsAbortRef.current.abort();
@@ -297,12 +334,13 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
     return { callId: localCallId.current, turnId: crypto.randomUUID(), modality };
   }
 
-  async function speakText(text: string, turn?: TurnMeasurement, cachedAssetUrl?: string) {
+  async function speakText(text: string, turn?: TurnMeasurement, cachedAssetUrl?: string, rate = 1) {
     if (!text.trim() && !cachedAssetUrl) {
       if (callActiveRef.current) startListeningTurn();
       return;
     }
     stopPlayback();
+    playingTurnRef.current = turn ?? null;
     const myGen = playbackGenRef.current;
     const ctrl = new AbortController();
     ttsAbortRef.current = ctrl;
@@ -329,6 +367,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
 
     const resumeIfCallActive = () => {
       if (myGen !== playbackGenRef.current) return;
+      playingTurnRef.current = null;
       setSpeaking(false);
       setOrbState("idle");
       if (callActiveRef.current) {
@@ -357,6 +396,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
             const ms = new MediaSource();
             const msUrl = URL.createObjectURL(ms);
             const audio = new Audio(msUrl);
+            audio.playbackRate = rate;
             audioRef.current = audio;
             audio.onplaying = () => onPlayback(audio);
             audio.onended = () => {
@@ -421,6 +461,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       }
 
       const audio = new Audio(url);
+      audio.playbackRate = rate;
       audioRef.current = audio;
       audio.onplaying = () => onPlayback(audio);
       audio.onended = () => {
@@ -458,8 +499,8 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
     }
 
     // Real barge-in: stop audio immediately
-    if (speaking) {
-      stopPlayback();
+    if (playingTurnRef.current) {
+      stopPlayback(true);
     }
 
     stopMicCapture();
@@ -482,7 +523,9 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       }
       return;
     }
-    const recentHistory = messagesRef.current.slice(-6).map((m) => ({ role: m.role, text: m.text }));
+    const recentHistory = messagesRef.current
+      .filter((message) => !message.turnId || !interruptedTurns.current.has(message.turnId))
+      .slice(-6).map(({ role, text }) => ({ role, text }));
     if (trimmed) setMessages((m) => [...m, { role: "user", text: trimmed }]);
     if (turn.modality === "text") setInputText("");
 
@@ -490,6 +533,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       const res = await fetch("/api/workflow/turn", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...turnHeaders(turn) },
+        signal: intakeAbortRef.current.signal,
         body: JSON.stringify({
           utterance: trimmed,
           session_id: sessionId,
@@ -506,7 +550,9 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       if (!res.ok) throw new Error("The service could not process this turn.");
       const data: TurnResponse = await res.json();
       if (requestGeneration !== responseGenRef.current) return;
+      lastConversationTurn.current = turn;
       setLastTurn(data);
+      if (data.aadhaar_blocked && trimmed) setMessages((m) => m.slice(0, -1));
       if (data.grievance_draft) {
         const next = data.grievance_draft;
         if (draft && next.revision !== draft.revision) {
@@ -516,9 +562,11 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           setHitlStatus("");
         }
         setDraft(next);
+        setNarrativeEdit(null);
         setPreviewPacket(next.destination.id === "gcc_pgrs" ? data.preview_packet ?? null : null);
         if (position) {
-          setLocationStatus(next.location.source === "gps" && next.location.ward
+          setLocationStatus((next.location.source === "gps" && next.location.ward)
+              || next.gcc?.fields.some((field) => field.key === "latitude" && field.value != null)
             ? "Location matched to a ward in the civic directory."
             : "GPS did not verify the reported location. Type or say a nearby public landmark.");
         }
@@ -529,6 +577,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         {
           role: "agent",
           text: replyText,
+          turnId: turn.turnId,
           meta: `${data.fsm_state} · v${data.complaint_version ?? 1} · ${Math.round(data.latency_ms ?? 0)} ms`,
         },
       ]);
@@ -537,8 +586,16 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       if (urgency === "CRITICAL_SAFETY" || urgency === "LIFE_SAFETY" || urgency === "P1") {
         setOrbState("urgent");
       }
-      const speechTarget = data.tts_text || replyText;
-      await speakText(speechTarget, turn);
+      if (data.fsm_state === "ELECTRICAL_SAFETY" || data.fsm_state === "LIFE_SAFETY") {
+        setDraft(null);
+        setNarrativeEdit(null);
+        setAttachment(null);
+        setPreviewPacket(null);
+        setHitlApproved(false);
+        setHandoffAuthorized(false);
+      }
+      if (data.action === "end_call") endCall();
+      await speakText(data.tts_text || "", turn, undefined, data.speech_rate);
     } catch (err) {
       if (requestGeneration !== responseGenRef.current) return;
       setOrbState("idle");
@@ -642,7 +699,9 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           setOrbState("thinking");
           const sttStarted = performance.now();
           const sttRes = await fetch("/api/stt?lang=ta-IN", {
-            method: "POST", body: form, headers: turnHeaders(turn),
+            method: "POST", body: form,
+            headers: { ...turnHeaders(turn), "X-NK-Session-ID": complaintSessionRef.current },
+            signal: intakeAbortRef.current.signal,
           });
           const sttJson = await sttRes.json();
           if (captureGen !== captureGenRef.current || !callActiveRef.current) return;
@@ -824,7 +883,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         method: "POST",
         headers: { "Content-Type": "application/json", ...turnHeaders(turn) },
         body: JSON.stringify({
-          mode: modalOk ? "modal_plus_voice" : "voice_double",
+          mode: modalOk && !draft.gcc ? "modal_plus_voice" : "voice_double",
           spoken_phrase: spokenPhrase,
           modal_ok: modalOk,
           otp_session_id: otpSessionId,
@@ -843,7 +902,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       setHandoffAuthorized(Boolean(data.handoff_authorized));
       setHitlStatus(data.approved
         ? data.handoff_authorized ? "Review sealed. Open the official portal to file." : "Demo review complete. No complaint was submitted."
-        : data.reason || "Confirmation incomplete");
+        : data.pending_confirmation ? "First confirmation heard. Say உறுதி or Confirm once more." : data.reason || "Confirmation incomplete");
       if (data.approved) endCall();
     } catch {
       setHitlStatus("Could not confirm the draft. Try saying Confirm again.");
@@ -856,7 +915,9 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
   async function saveToHistory() {
     try {
       const response = await fetch("/api/requests", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sessionId }),
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...turnHeaders(lastConversationTurn.current ?? undefined) },
+        body: JSON.stringify({ session_id: sessionId }),
       });
       if (!response.ok) {
         const result = await response.json();
@@ -869,15 +930,58 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
     }
   }
 
+  function acceptDraftEdit(next: GrievanceDraft) {
+    setDraft(next);
+    setNarrativeEdit(null);
+    setModalOk(false);
+    setHitlApproved(false);
+    setHandoffAuthorized(false);
+    setHitlStatus("Draft updated. Review it again before confirming.");
+    setPreviewPacket(null);
+  }
+
+  async function editDraft(changes: { narrative?: string; narrative_ta?: string; remove_attachment?: boolean }) {
+    if (!draft?.gcc || !consentRef.current) return;
+    const activeSession = complaintSessionRef.current;
+    try {
+      const res = await fetch("/api/workflow/draft", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-NK-Session-ID": activeSession },
+        signal: intakeAbortRef.current.signal,
+        body: JSON.stringify({ revision: draft.revision, ...changes }),
+      });
+      const data = await res.json();
+      if (activeSession !== complaintSessionRef.current || !consentRef.current) return;
+      if (!res.ok) {
+        setHitlStatus(typeof data.detail === "string" ? data.detail : "Could not save the draft change.");
+        return;
+      }
+      if (changes.remove_attachment) setAttachment(null);
+      acceptDraftEdit(data.grievance_draft);
+    } catch {
+      if (activeSession === complaintSessionRef.current) setHitlStatus("Could not save the draft change.");
+    }
+  }
+
   async function handleFileUpload(file: File) {
+    if (!consentRef.current || !draft?.gcc) return;
+    const activeSession = complaintSessionRef.current;
     setUploadingAttachment(true);
     try {
       const form = new FormData();
       form.append("file", file);
-      if (inputText.trim()) form.append("note", inputText.trim());
-      const res = await fetch("/api/attachment/inspect", { method: "POST", body: form });
+      const res = await fetch(`/api/attachment/inspect?revision=${draft.revision}`, {
+        method: "POST", body: form, headers: { "X-NK-Session-ID": activeSession }, signal: intakeAbortRef.current.signal,
+      });
+      if (activeSession !== complaintSessionRef.current || !consentRef.current) return;
+      if (!res.ok) {
+        const { detail } = await res.json();
+        setMessages((m) => [...m, { role: "agent", text: detail || "Could not check the attachment." }]);
+        return;
+      }
       const data: AttachmentInfo = await res.json();
       setAttachment(data);
+      acceptDraftEdit(data.grievance_draft);
       const ticketPart = data.extracted_ticket ? ` · Ticket ${data.extracted_ticket}` : "";
       const limitPart = data.within_gcc_1mb_limit ? "GCC <1 MB OK" : "Exceeds 1 MB GCC limit";
       setMessages((m) => [
@@ -889,9 +993,61 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         },
       ]);
     } catch {
-      setMessages((m) => [...m, { role: "agent", text: "Attachment inspection failed. Please try another photo or PDF." }]);
+      if (consentRef.current && activeSession === complaintSessionRef.current) {
+        setMessages((m) => [...m, { role: "agent", text: "Could not check the photo or video." }]);
+      }
     } finally {
       setUploadingAttachment(false);
+    }
+  }
+
+  async function changeConsent(next: boolean) {
+    const activeSession = complaintSessionRef.current;
+    setConsentPending(true);
+    setConsentError("");
+    if (!next) {
+      consentRef.current = false;
+      setConsentGranted(false);
+      endCall();
+      intakeAbortRef.current.abort();
+      intakeAbortRef.current = new AbortController();
+      responseGenRef.current += 1;
+      pendingTurnRef.current = null;
+      const freshSession = crypto.randomUUID();
+      complaintSessionRef.current = freshSession;
+      setSessionId(freshSession);
+      setSubmitting(false);
+      setMessages([]);
+      interruptedTurns.current.clear();
+      lastConversationTurn.current = null;
+      setInputText("");
+      setNarrativeEdit(null);
+      setTamilEdit("");
+      setDraft(null);
+      setLastTurn(null);
+      setAttachment(null);
+      setPreviewPacket(null);
+      setHitlApproved(false);
+      setHandoffAuthorized(false);
+      setModalOk(false);
+      setHitlStatus("");
+      setLocationPending(false);
+      setLocationStatus("");
+    }
+    try {
+      const res = await fetch("/api/dpdp/consent", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: activeSession, consented: next }),
+      });
+      if (!res.ok) throw new Error();
+      if (next && activeSession === complaintSessionRef.current) {
+        consentRef.current = true;
+        setConsentGranted(true);
+      }
+    } catch {
+      setConsentError(next ? "Could not record consent. Try again." : "Intake stopped here. The server could not confirm withdrawal.");
+    } finally {
+      setConsentPending(false);
     }
   }
 
@@ -917,7 +1073,12 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
             type="button"
             className="nk-pill"
             title="Start a fresh conversation session"
+            disabled={consentPending}
             onClick={() => {
+              if (consentRef.current) {
+                void changeConsent(false);
+                return;
+              }
               endCall();
               responseGenRef.current += 1;
               pendingTurnRef.current = null;
@@ -927,6 +1088,8 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
               complaintSessionRef.current = nextSession;
               setSessionId(nextSession);
               setMessages([]);
+              interruptedTurns.current.clear();
+              lastConversationTurn.current = null;
               setLastTurn(null);
               setDraft(null);
               setPreviewPacket(null);
@@ -952,34 +1115,12 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
             <input
               type="checkbox"
               checked={consentGranted}
-              onChange={(e) => {
-                const next = e.target.checked;
-                consentRef.current = next;
-                sessionStorage.setItem(CONSENT_KEY, next ? "granted" : "denied");
-                setConsentGranted(next);
-                if (!next) {
-                  endCall();
-                  responseGenRef.current += 1;
-                  pendingTurnRef.current = null;
-                  setSubmitting(false);
-                  setDraft(null);
-                  setLastTurn(null);
-                  setPreviewPacket(null);
-                  setHitlApproved(false);
-                  setHandoffAuthorized(false);
-                  setModalOk(false);
-                  setLocationPending(false);
-                  setLocationStatus("");
-                }
-                void fetch("/api/dpdp/consent", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ session_id: sessionId, consented: next }),
-                }).catch(() => undefined);
-              }}
+              disabled={consentPending}
+              onChange={(e) => void changeConsent(e.target.checked)}
             />
-            Consent
+            Allow processing for this grievance
           </label>
+          {consentError && <span role="alert">{consentError}</span>}
         </div>
       </div>
 
@@ -1054,7 +1195,10 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           {muted ? <MicOff size={15} /> : <Mic size={15} />}
           {muted ? "Unmute" : "Mute"}
         </button>
-        <button type="button" className="nk-btn" onClick={stopPlayback} disabled={!speaking}>
+        <button type="button" className="nk-btn" onClick={() => {
+          stopPlayback(true);
+          if (callActiveRef.current && !mutedRef.current) void startListeningTurn();
+        }} disabled={!speaking}>
           <RotateCcw size={15} />
           Barge-in
         </button>
@@ -1076,7 +1220,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
       >
         {messages.length === 0 && (
           <p style={{ margin: "6px 0", textAlign: "center", color: "var(--ink-3)", fontSize: "0.92rem" }}>
-            Tap the orb or <strong>Start Call</strong> and speak naturally in Tamil or Tanglish.
+            Describe a civic issue in Tamil, Tanglish or English. I’ll collect the details and prepare a draft for you to review.
           </p>
         )}
         {messages.map((m, idx) => (
@@ -1110,7 +1254,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
             className="nk-attach-btn"
             aria-label="Remove attachment"
             title="Remove attachment"
-            onClick={() => setAttachment(null)}
+            onClick={() => void editDraft({ remove_attachment: true })}
           >
             <X size={16} />
           </button>
@@ -1122,8 +1266,8 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*,.pdf"
-          aria-label="Upload street photo or PDF bill"
+          accept="image/*,video/*"
+          aria-label="Upload incident photo or video"
           style={{ display: "none" }}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -1134,9 +1278,9 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         <button
           type="button"
           className="nk-attach-btn"
-          aria-label="Attach photo or PDF"
-          title="Attach street photo or PDF bill (<1 MB GCC limit)"
-          disabled={uploadingAttachment}
+          aria-label="Attach photo or video"
+          title="Attach incident photo or video (<1 MB GCC limit)"
+          disabled={uploadingAttachment || !consentGranted || !draft?.gcc}
           onClick={() => fileInputRef.current?.click()}
         >
           <Paperclip size={18} />
@@ -1146,6 +1290,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           aria-label="Civic complaint input"
           placeholder="Speak or type in Tamil / Tanglish..."
           value={inputText}
+          disabled={!consentGranted}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submitTurn(inputText);
@@ -1162,6 +1307,47 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           <h2 id="grievance-heading">Grievance draft</h2>
           <strong>{draft.label} <span lang="ta">{draft.label_ta}</span></strong>
           <p>{draft.summary}</p>
+          {draft.gcc && (
+            <section aria-label="GCC portal fields">
+              <p>{draft.gcc.location_provenance.join(" → ")} · {draft.gcc.schema_version}</p>
+              <p>Ward matched to the pilot landmark data. Check the street and dropdown options in GCC PGRS.</p>
+              <p lang="ta">{draft.gcc.narrative_ta}</p>
+              {narrativeEdit === null ? <button className="nk-btn" type="button" onClick={() => {
+                setNarrativeEdit(draft.summary);
+                setTamilEdit(draft.gcc?.narrative_ta || "");
+              }}>
+                Edit incident narrative
+              </button> : <form onSubmit={(event) => {
+                event.preventDefault();
+                void editDraft({ narrative: narrativeEdit, narrative_ta: tamilEdit });
+              }}>
+                <label>Incident narrative in Tamil or English
+                  <textarea className="nk-input" value={narrativeEdit} rows={4}
+                    onChange={(event) => setNarrativeEdit(event.target.value)} />
+                </label>
+                <p>{narrativeEdit.length} / {draft.gcc.description_limit} characters</p>
+                <label>Tamil version
+                  <textarea className="nk-input" lang="ta" value={tamilEdit} rows={4}
+                    onChange={(event) => setTamilEdit(event.target.value)} />
+                </label>
+                <p>Add any extra details from the original report to the Tamil version before copying it.</p>
+                <button className="nk-btn primary" disabled={!narrativeEdit.trim() || !tamilEdit.trim()
+                    || Math.max(narrativeEdit.length, tamilEdit.length) > draft.gcc.description_limit}>
+                  Save narrative
+                </button>
+              </form>}
+              <dl>
+                {draft.gcc.fields.map((field) => <div key={field.key}><dt>{field.label}</dt><dd>
+                  {field.handling === "portal" ? "Complete with GCC if prompted" :
+                    field.value ?? (field.handling === "citizen" ? "Complete on the GCC portal if requested" : "Check in GCC PGRS")}
+                </dd></div>)}
+              </dl>
+              {draft.gcc.attachment && <p>
+                {draft.gcc.attachment.label} linked to the draft as metadata. {draft.gcc.attachment.portal_acceptance === "unknown"
+                  ? "GCC video acceptance is unverified." : "GCC shows a photo upload control."} Keep the original for the portal.
+              </p>}
+            </section>
+          )}
           <dl>
             <div><dt>Incident location</dt><dd>{[draft.location.landmark || draft.location.street, draft.location.area, draft.location.ward].filter(Boolean).filter((item, index, all) => all.indexOf(item) === index).join(" · ") || "Awaiting a landmark"}</dd></div>
             <div><dt>{draft.location.ward ? "Filing channel" : "Referral channel"}</dt><dd>{draft.destination.name} · {draft.destination.helpline}</dd></div>
@@ -1171,7 +1357,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           <ul className="nk-intake-checks" aria-label="Grievance checklist">
             {draft.checklist.checks.map((check) => <li key={check.label}>{check.label} · {check.complete ? "Complete" : "Pending"}</li>)}
           </ul>
-          {draft.status === "needs_location" && (
+          {(draft.status === "needs_location" || draft.gcc) && (
             <div className="nk-grievance-actions">
               <button type="button" className="nk-btn" onClick={requestLocation} disabled={locationPending || submitting}>
                 <MapPin size={16} /> Use my location
@@ -1182,21 +1368,33 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
           {draft.status === "cooldown" && <p>There is a recent request of this type for this ward.</p>}
           {draft.status === "needs_details" && <p>{draft.next_field === "impact"
             ? "Say or type whether the road is blocked, passable, or you are unsure."
+            : draft.next_field === "gcc_description_length" ? "Shorten the portal narrative to 400 characters before confirming."
             : "Chennai Metro Water asks how many days the problem has lasted. Say or type the number of days."}</p>}
           {draft.status === "needs_confirmation" && !hitlApproved && <p>{signedIn
             ? "Review the details and confirm by voice before opening a filing channel."
-            : "Review the details and verify the demo code before confirming by voice."}</p>}
+            : localDemo ? "Review the details and verify the demo code before testing voice confirmation." : "Phone sign-in is required to approve handoff."}</p>}
           <div className="nk-grievance-actions">
             <button type="button" className="nk-btn" onClick={() => {
               const duration = draft.duration_days === null ? "" : `Problem duration: ${draft.duration_days} days`;
-              const text = [draft.label, draft.summary, draft.location.landmark, draft.location.street, draft.location.ward, duration, draft.impact].filter(Boolean).join("\n");
+              const text = draft.gcc ? draft.gcc.fields.filter((field) => field.value != null && field.key !== "photo")
+                .map((field) => `${field.label}: ${field.value}`).join("\n")
+                : [draft.label, draft.summary, draft.location.landmark, draft.location.street, draft.location.ward, duration, draft.impact].filter(Boolean).join("\n");
               void navigator.clipboard.writeText(text).then(() => setHitlStatus("Draft copied.")).catch(() => setHitlStatus("Could not copy the draft."));
             }}>Copy grievance draft</button>
+            {draft.gcc && <button className="nk-btn" type="button" onClick={() => {
+              const narrative = draft.gcc?.narrative_ta || "";
+              void navigator.clipboard.writeText(narrative).then(() => setHitlStatus("Tamil narrative copied."))
+                .catch(() => setHitlStatus("Could not copy the Tamil narrative."));
+            }}>Copy Tamil narrative</button>}
             {signedIn && <button className="nk-btn" type="button" onClick={() => void saveToHistory()}>Save to My requests</button>}
+            {signedIn && <Link to="/requests">View My requests</Link>}
           </div>
+          {!signedIn && <p>Phone sign-in is required to keep a private request history. You can copy this draft now.</p>}
           {handoffAuthorized && draft.destination.url && (
             <div className="nk-grievance-actions">
               <a className="nk-btn primary" href={draft.destination.url} target="_blank" rel="noreferrer">Open official portal</a>
+              <a className="nk-btn" href={`tel:${draft.destination.helpline}`}>Call {draft.destination.helpline}</a>
+              <p>Complete any OTP or CAPTCHA requested by the portal, then submit the grievance there.</p>
               {draft.checklist.whatsapp && <a className="nk-btn" href={draft.checklist.whatsapp} target="_blank" rel="noreferrer">Open WhatsApp</a>}
               {draft.checklist.email && <a className="nk-btn" href={`mailto:${draft.checklist.email}`}>Open email</a>}
             </div>
@@ -1213,7 +1411,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
             {SAMPLE_PROMPTS.map((p) => (
-              <button key={p} type="button" className="nk-pill" onClick={() => submitTurn(p)}>
+              <button key={p} type="button" className="nk-pill" disabled={!consentGranted} onClick={() => submitTurn(p)}>
                 {p}
               </button>
             ))}
@@ -1228,7 +1426,7 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
               <ShieldCheck size={18} />
               Citizen verification
             </h2>
-            {!signedIn && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }}>
+            {!signedIn && localDemo && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }}>
               <input
                 aria-label="Masked number for demo OTP"
                 className="nk-input"
@@ -1255,14 +1453,15 @@ export default function VoiceAgentPage({ signedIn = false }: { signedIn?: boolea
             </div>}
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.86rem", cursor: "pointer" }}>
+              {!draft.gcc && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.86rem", cursor: "pointer" }}>
                 <input type="checkbox" checked={modalOk} onChange={(e) => setModalOk(e.target.checked)} />
                 I reviewed the grievance details
-              </label>
-              <span>Say “உறுதி” or “Confirm” once after review, or twice in separate voice turns.</span>
+              </label>}
+              <span>{draft.gcc ? "Say “உறுதி” or “Confirm” twice in separate voice turns."
+                : "Say “உறுதி” or “Confirm” once after review, or twice in separate voice turns."}</span>
             </div>
 
-            {previewPacket && (
+            {previewPacket && !draft.gcc && (
               <div style={{ marginTop: 14, padding: 14, borderRadius: 12, border: "1px solid var(--emerald)", background: "var(--bg)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                   <strong className="mono">{previewPacket.preview_id}</strong>

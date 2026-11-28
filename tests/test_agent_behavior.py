@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -14,6 +15,11 @@ from backend.state import is_valid_verhoeff_aadhaar, scrub_pii_and_aadhaar
 from backend.state_packs import REGISTRY
 
 client = TestClient(app)
+
+def opted_in():
+    session = str(uuid4())
+    client.post("/api/dpdp/consent", json={"session_id": session, "consented": True})
+    return session
 
 
 def test_pluggable_bharat_state_packs_load_and_resolve() -> None:
@@ -141,7 +147,7 @@ def test_llm_tool_calling_loop_and_webrtc_coturn_endpoints(monkeypatch) -> None:
 
     wf = client.post(
         "/api/workflow/turn",
-        json={"utterance": "Anna Nagar Tower Park streetlight", "combined_text": "Anna Nagar Tower Park streetlight", "llm_mode": "unsloth"},
+        json={"utterance": "Anna Nagar Tower Park streetlight", "combined_text": "Anna Nagar Tower Park streetlight", "llm_mode": "unsloth", "session_id": opted_in()},
     ).json()
     assert wf["fsm_state"] == "HITL_SEAL"
     assert wf["tool_trace"][0]["tool"] == "lookup_landmark_and_ward"
@@ -204,6 +210,7 @@ def test_e2e_websocket_tts_stt_and_past_conversations(monkeypatch) -> None:
         "/api/stt",
         files={"audio": ("clip.webm", b"WEBM_DUMMY_AUDIO_BYTES", "audio/webm")},
         data={"lang": "ta-IN"},
+        headers={"X-NK-Session-ID": opted_in()},
     )
     assert stt.status_code == 200
     assert stt.json()["provider"] == "browser-fallback"
@@ -216,10 +223,11 @@ def test_e2e_websocket_tts_stt_and_past_conversations(monkeypatch) -> None:
             "combined_text": "Anna Nagar Tower Park streetlight eriyala",
             "lang": "tanglish",
             "llm_mode": "offline",
+            "session_id": opted_in(),
         },
     ).json()
     assert wf_t["fsm_state"] == "HITL_SEAL"
-    assert "Seri!" in wf_t["reply"]
+    assert "Ward 103" in wf_t["reply"]
 
     conv = client.get("/api/conversations?limit=10").json()
     assert conv["count"] >= 2
@@ -235,7 +243,7 @@ def test_life_safety_preempts_provider_and_has_tamil_speech(monkeypatch):
     for phrase, number in [("gas leak and spark", "1906"), ("fire", "101"),
                            ("ambulance", "108"), ("electrocution", "112")]:
         response = client.post("/api/workflow/turn", json={
-            "utterance": phrase, "combined_text": phrase, "llm_mode": "auto",
+            "utterance": phrase, "combined_text": phrase, "llm_mode": "auto", "session_id": opted_in(),
         }).json()
         assert response["fsm_state"] == "LIFE_SAFETY"
         assert response["analysis"]["urgency"]["helpline"] == number

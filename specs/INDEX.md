@@ -13,3 +13,5 @@
 | `009` | [Grievance Intake and Call Telemetry](009-grievance-intake-and-call-telemetry/SPEC.md) | `done` | `backend/`, `frontend/`, `tests/` |
 | `010` | [Citizen OTP Access and Operator Review](010-citizen-access-and-operator-review/SPEC.md) | `done` | `backend/`, `frontend/`, `tests/` |
 | `011` | [Tamil Nadu Public Civic Register](011-public-civic-catalog/SPEC.md) | `done` | `data/civic/`, `ops/`, `tests/` |
+| `012` | [GCC Ward 103 Streetlight Pilot](012-gcc-streetlight-pilot/SPEC.md) | `active` | `backend/`, `frontend/`, `data/civic/`, `tests/` |
+| `013` | [Civic Conversation Recovery and Review](013-civic-conversation-review/SPEC.md) | `active` | `backend/`, `frontend/`, `tests/` |

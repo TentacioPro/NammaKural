@@ -18,6 +18,18 @@ from typing import Literal
 
 _IST = timezone(timedelta(hours=5, minutes=30))
 _SHA = re.compile(r"[a-f0-9]{7,40}")
+_FRUSTRATED = re.compile(r"\b(?:frustrated|fed up|angry|very upset|unacceptable)\b|ரொம்ப கோபம்|ரொம்ப எரிச்சல்|வெறுப்பா இருக்கு", re.I)
+_POSITIVE = re.compile(r"\b(?:thank(?:s| you)|helpful|satisfied)\b|நன்றி|ரொம்ப உதவியா", re.I)
+
+
+def explicit_sentiment(text: str) -> str | None:
+    """Keep only observable feedback cues. Unscored language stays unknown."""
+    negative, positive = _FRUSTRATED.search(text), _POSITIVE.search(text)
+    if negative and positive:
+        return "mixed"
+    if negative:
+        return "frustration_cue"
+    return "positive_cue" if positive else None
 
 
 def _build_sha() -> str:
@@ -56,7 +68,7 @@ router = APIRouter(prefix="/api/telemetry")
 
 
 class BrowserMeasurement(BaseModel):
-    kind: Literal["call.started", "call.ended", "call.playback", "call.upload"]
+    kind: Literal["call.started", "call.ended", "call.playback", "call.upload", "call.interrupted"]
     call_id: UUID
     turn_id: UUID | None = None
     modality: Literal["voice", "text", "gps"] | None = None
@@ -66,6 +78,7 @@ class BrowserMeasurement(BaseModel):
     browser_stt_ms: float | None = Field(default=None, ge=0, le=60_000)
     post_transcript_ms: float | None = Field(default=None, ge=0, le=60_000)
     speech_to_playback_ms: float | None = Field(default=None, ge=0, le=60_000)
+    played_ms: float | None = Field(default=None, ge=0, le=120_000)
 
     @model_validator(mode="after")
     def check_event(self):
@@ -75,6 +88,8 @@ class BrowserMeasurement(BaseModel):
             raise ValueError("Upload requires a turn and a recording interval.")
         if self.kind == "call.ended" and self.duration_ms is None:
             raise ValueError("Call end requires a duration.")
+        if self.kind == "call.interrupted" and (not self.turn_id or self.played_ms is None):
+            raise ValueError("An interruption requires a turn and its played duration.")
         if self.speech_to_playback_ms is not None and (
             self.modality != "voice" or self.post_transcript_ms is None
             or self.speech_to_playback_ms < self.post_transcript_ms
@@ -99,17 +114,19 @@ def record_browser_measurement(event: BrowserMeasurement) -> dict:
 _NUMERIC_FIELDS = {
     "latency_ms", "duration_ms", "recorded_audio_ms", "endpoint_wait_ms", "browser_stt_ms",
     "post_transcript_ms", "speech_to_playback_ms", "prompt_tokens", "completion_tokens",
-    "cached_tokens", "submitted_chars", "checks_remaining",
+    "cached_tokens", "submitted_chars", "checks_remaining", "played_ms",
 }
 _WORKFLOW_FIELDS = {
     "draft_status": {"needs_location", "needs_details", "needs_confirmation", "cooldown"},
     "intent": {"road_flooding", "streetlight_eb", "sewage_pothole", "water_pipe", "ration_tnpds", "garbage_1100"},
     "destination": {"gcc_pgrs", "cmwssb_gms", "twad_punal", "tangedco_ccms", "cm_cell_1100", "tnpds"},
     "location_source": {"landmark", "gps"},
-    "fsm_state": {"GREET", "TRIAGE", "DISAMBIGUATE", "HITL_SEAL", "LIFE_SAFETY", "DISPATCH"},
+    "fsm_state": {"GREET", "TRIAGE", "DISAMBIGUATE", "HITL_SEAL", "LIFE_SAFETY", "ELECTRICAL_SAFETY", "CALL_END", "DISPATCH"},
+    "sentiment": {"frustration_cue", "positive_cue", "mixed"},
+    "urgency": {"LIFE_SAFETY", "CRITICAL_SAFETY", "HIGH_ESCALATION", "STANDARD"},
 }
 _STAGES = {
-    "call.started", "call.ended", "call.playback", "call.upload",
+    "call.started", "call.ended", "call.playback", "call.upload", "call.interrupted", "call.review", "call.saved",
     "stt.sarvam_saaras", "stt.sarvam_error",
     "llm.fast_turn", "llm.usage", "llm.fast_fallback",
     "workflow.turn_complete", "call.workflow", "tts.sarvam_stream_ttfb",
@@ -123,6 +140,35 @@ def _summary(samples: list[float]) -> dict:
         "count": len(ordered),
         "p50": ordered[math.ceil(len(ordered) * .5) - 1] if ordered else None,
         "p95": ordered[math.ceil(len(ordered) * .95) - 1] if ordered else None,
+    }
+
+
+def _conversation(turns: list[dict]) -> dict:
+    events = sorted((event for turn in turns for event in turn["events"]), key=lambda event: event["ts"])
+    workflow = [event["data"] for event in events if event["stage"] == "call.workflow"]
+    playback = [event["data"] for event in events if event["stage"] == "call.playback"]
+    feedback = [item["sentiment"] for item in workflow if "sentiment" in item]
+    latest = workflow[-1] if workflow else {}
+    last_case = next((item for item in reversed(workflow) if "draft_status" in item or item.get("fsm_state") in
+                      {"ELECTRICAL_SAFETY", "LIFE_SAFETY"}), {})
+    safety = last_case.get("fsm_state") in {"ELECTRICAL_SAFETY", "LIFE_SAFETY"}
+    totals = {key: sum(event["data"].get(key, 0) for event in events)
+              for key in ("recorded_audio_ms", "prompt_tokens", "completion_tokens", "cached_tokens", "submitted_chars")}
+    return {
+        "outcome": "safety" if safety else last_case.get("draft_status", "no_draft"),
+        "intent": last_case.get("intent"), "destination": last_case.get("destination"),
+        "checks_remaining": last_case.get("checks_remaining") if last_case.get("draft_status") else None,
+        "workflow_turns": len(workflow), "replies_played": len(playback),
+        "interruptions": sum(event["stage"] == "call.interrupted" for event in events),
+        "provider_errors": sum(event["stage"].endswith(("_error", "_fallback")) for event in events),
+        "review_approved": any(event["stage"] == "call.review" for event in events),
+        "draft_saved": any(event["stage"] == "call.saved" for event in events),
+        "last_phase": latest.get("fsm_state"),
+        "sentiment": {cue: feedback.count(cue) for cue in ("positive_cue", "frustration_cue", "mixed")},
+        "sentiment_unscored": len(workflow) - len(feedback),
+        "speech_to_playback": _summary([item["speech_to_playback_ms"] for item in playback if "speech_to_playback_ms" in item]),
+        "post_transcript": _summary([item["post_transcript_ms"] for item in playback if item.get("modality") == "voice" and "post_transcript_ms" in item]),
+        "usage": totals,
     }
 
 
@@ -223,12 +269,13 @@ def read_call_history(path: Path, selected_call: str | None = None) -> dict:
         "cooldown": statuses.count("cooldown"),
         "turns_to_review_p50": _summary([call["turns_to_review"] for call in ordered if "turns_to_review" in call])["p50"],
     }
+    selected_turns = list(selected["turns"].values()) if selected else []
     return {
         "history": history,
         "recent": recent,
         "calls": [{**{k: v for k, v in call.items() if k != "turns"}, "turn_count": len(call["turns"])}
                   for call in ordered],
-        "selected_call": {**selected, "turns": list(selected["turns"].values())} if selected else None,
+        "selected_call": {**selected, "turns": selected_turns, "analysis": _conversation(selected_turns)} if selected else None,
     }
 
 

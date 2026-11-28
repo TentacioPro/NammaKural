@@ -37,7 +37,6 @@ _REQUEST_HISTORY: list[dict[str, Any]] = [
 _HITL_LOCK = Lock()
 _OTP_SESSIONS: dict[str, dict[str, Any]] = {}
 _TRACE_SPANS: list[dict[str, Any]] = []
-_CONSENT_LOG: dict[str, dict[str, Any]] = {}
 _COOLDOWN_HOURS = 24
 
 # Official UIDAI Aadhaar Verhoeff multiplication, permutation, and inverse tables
@@ -117,19 +116,16 @@ def record_dpdp_consent(session_id: str, consented: bool) -> dict[str, Any]:
         "purpose": "civic_grievance_routing_only",
         "ts": round(time.time(), 2),
     }
-    _CONSENT_LOG[sid] = entry
     STORE.set_json(f"consent:{sid}", entry, ttl_sec=3600)
     return entry
 
 
 def has_dpdp_consent(session_id: str | None) -> bool:
-    if session_id is None:
-        return True
+    if not session_id:
+        return False
     sid = session_id[:128]
-    if sid in _CONSENT_LOG:
-        return _CONSENT_LOG[sid].get("consented", True)
     stored = STORE.get_json(f"consent:{sid}")
-    return stored.get("consented", True) if stored else True
+    return bool(stored and stored.get("consented") is True)
 
 
 def list_request_history() -> list[dict[str, Any]]:
@@ -192,7 +188,7 @@ def issue_mobile_otp(phone_masked: str = "+91 98XXXXXX10") -> dict[str, Any]:
     return {
         "otp_session_id": session_id,
         "demo_otp_hint": demo_otp,
-        "identity_mode": "Citizen Mobile OTP (DigiLocker / API-Setu Ready; zero raw Aadhaar PII)",
+        "identity_mode": "local_demo_only",
     }
 
 
@@ -201,7 +197,7 @@ def verify_mobile_otp(session_id: str, code: str) -> dict[str, Any]:
     sess = _OTP_SESSIONS.get(session_id) or STORE.get_json(f"otp:{session_id}")
     if not sess:
         return {"verified": False, "error": "OTP session not found"}
-    if code.strip() == sess["otp"] or code.strip() == "0000":
+    if code.strip() == sess["otp"]:
         sess["verified"] = True
         _OTP_SESSIONS[session_id] = sess
         STORE.set_json(f"otp:{session_id}", sess, ttl_sec=3600)

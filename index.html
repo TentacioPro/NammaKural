@@ -1287,7 +1287,7 @@
 
         <div style="font-size:0.75rem;color:var(--ink-3);display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
           <span id="dpdpNoticeText">DPDP 2023: Voice used solely for grievance routing · Zero Aadhaar stored</span>
-          <button type="button" id="dpdpConsentBtn" style="background:none;border:0;color:var(--teal-dark);font-weight:700;cursor:pointer;font-size:0.75rem;text-decoration:underline;padding:0;" aria-pressed="true">Consent: Active (Withdraw)</button>
+          <button type="button" id="dpdpConsentBtn" style="background:none;border:0;color:var(--teal-dark);font-weight:700;cursor:pointer;font-size:0.75rem;text-decoration:underline;padding:0;" aria-pressed="false">Allow grievance processing</button>
         </div>
 
       </div>
@@ -1930,7 +1930,7 @@
       logsTab: "pipeline",
       llmMode: "auto",
       stateCode: "tn",
-      dpdpConsented: true,
+      dpdpConsented: false,
       logs: [],
       historyItems: [
         { ticket_id: "#GCC-20491", ward: "Ward 178", service_id: "garbage_1100", agency: "GCC PGRS (1913)", summary: "Velachery Main Rd garbage overflow — marked Resolved without clearance", hours_ago: 14, status: "PREMATURELY_CLOSED" },
@@ -3584,6 +3584,10 @@
     }
 
     function startCall() {
+      if (!state.dpdpConsented) {
+        showToast("Allow grievance processing before starting the microphone.");
+        return;
+      }
       unlockAudioGesture();
       if (state.callActive) {
         if (state.isMuted) toggleMute();
@@ -3669,11 +3673,12 @@
     document.getElementById("endCallBtn").addEventListener("click", endCall);
 
     /* STT & AI Model Setup Modal */
-    document.getElementById("dpdpConsentBtn").addEventListener("click", (e) => {
+    document.getElementById("dpdpConsentBtn").addEventListener("click", async (e) => {
+      const button = e.currentTarget;
       state.dpdpConsented = !state.dpdpConsented;
       e.currentTarget.setAttribute("aria-pressed", state.dpdpConsented ? "true" : "false");
       e.currentTarget.textContent = state.dpdpConsented ? "Consent: Active (Withdraw)" : "Consent Withdrawn (Tap to Re-enable)";
-      apiCall("/api/dpdp/consent", {
+      const saved = apiCall("/api/dpdp/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: state.sessionId, consented: state.dpdpConsented })
@@ -3692,6 +3697,9 @@
         renderAll(false);
         showToast("DPDP consent withdrawn — voice routing paused (1913/1100 open)");
       } else {
+        button.disabled = true;
+        await saved;
+        button.disabled = false;
         showToast("DPDP consent active");
       }
     });
@@ -3781,7 +3789,7 @@
         if (!isCurrent()) return;
         const res = await apiCall("/api/location/reverse", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-NK-Session-ID": sessionId },
           body: JSON.stringify({ lat, lon })
         });
         if (!isCurrent()) return;

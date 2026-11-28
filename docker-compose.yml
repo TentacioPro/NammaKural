@@ -1,0 +1,20 @@
+# Tier 0 Zero-Key CPU-Only Single-Command Boot
+services:
+  voice-drafter:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OVD_SQLITE_PATH=/app/data/open_voice_drafter.db
+      # Optional Tier-1/2 LLM override (leave blank for Zero-Key Tier 0 CPU):
+      - OVD_LLM_BASE_URL=${OVD_LLM_BASE_URL:-}
+      - OVD_LLM_MODEL=${OVD_LLM_MODEL:-local-fast}
+      - OVD_LLM_API_KEY=${OVD_LLM_API_KEY:-}
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3

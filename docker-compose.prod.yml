@@ -1,0 +1,55 @@
+# Optional Production Stack: Voice Agent + PostgreSQL/PostGIS + Prometheus + Grafana + Coturn
+services:
+  voice-drafter:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OVD_SQLITE_PATH=/app/data/open_voice_drafter.db
+      - OVD_LLM_BASE_URL=${OVD_LLM_BASE_URL:-}
+      - OVD_LLM_MODEL=${OVD_LLM_MODEL:-gemma3:4b}
+      - OVD_LLM_API_KEY=${OVD_LLM_API_KEY:-}
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_DB: open_voice_drafter
+      POSTGRES_USER: ovd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_in_prod}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    network_mode: host
+    command:
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_HMAC_SECRET:-replace_with_hmac_secret}"
+      - "--realm=open-voice-drafter.local"
+      - "--no-cli"
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:

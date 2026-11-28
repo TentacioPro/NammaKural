@@ -1,0 +1,128 @@
+workflow_id: "grievance_intake_v1"
+version: "1.0.0"
+description: "Declarative slot schema and dependency-invalidation DAG for civic grievance intake."
+
+confirmation_policy:
+  required_confirmations: 2
+  bind_to_draft_revision: true
+  critical_readback_slots:
+    - contact_phone
+    - location_address
+    - category
+
+slots:
+  caller_name:
+    kind: FREE_TEXT
+    required: true
+    prompt: "May I have your name for the grievance record?"
+    rephrase_prompt: "Could you share your first and last name, or type it in the form?"
+    min_confidence: 0.65
+    depends_on: []
+    pii: true
+
+  contact_phone:
+    kind: DIGITS
+    required: true
+    prompt: "What phone number should updates be sent to?"
+    rephrase_prompt: "Please say your 10-digit phone number slowly, or enter it directly on screen."
+    min_confidence: 0.80
+    depends_on: []
+    pii: true
+    validator: "phone_10_digit"
+
+  location_address:
+    kind: ADDRESS
+    required: true
+    prompt: "Where is the issue located? Please share the street, landmark, or ward."
+    rephrase_prompt: "Could you give a nearby landmark or ward number for the location?"
+    min_confidence: 0.70
+    depends_on: []
+    pii: false
+
+  jurisdiction:
+    kind: SHORT_CHOICE
+    required: true
+    derived: true
+    prompt: "Which municipal zone or jurisdiction covers this location?"
+    min_confidence: 0.75
+    depends_on:
+      - location_address
+
+  category:
+    kind: SHORT_CHOICE
+    required: true
+    prompt: "What type of issue are you reporting—such as water supply, street lighting, roads, or sanitation?"
+    rephrase_prompt: "Would you categorize this under water, roads, street lights, drainage, or waste?"
+    allowed_values:
+      - water_supply
+      - street_lighting
+      - road_damage
+      - drainage_sewage
+      - waste_management
+      - public_safety_non_emergency
+    min_confidence: 0.70
+    depends_on: []
+
+  target_agency:
+    kind: SHORT_CHOICE
+    required: true
+    derived: true
+    depends_on:
+      - jurisdiction
+      - category
+
+  issue_description:
+    kind: FREE_TEXT
+    required: true
+    prompt: "Please briefly describe the problem and how long it has been occurring."
+    rephrase_prompt: "In one or two sentences, what needs to be fixed at that spot?"
+    min_confidence: 0.60
+    depends_on: []
+
+# Explicit dependency-invalidation edges: editing an upstream key invalidates downstream keys
+dependency_graph:
+  location_address:
+    - jurisdiction
+    - target_agency
+    - draft_revision
+    - confirmation_count
+  jurisdiction:
+    - target_agency
+    - draft_revision
+    - confirmation_count
+  category:
+    - target_agency
+    - draft_revision
+    - confirmation_count
+  issue_description:
+    - draft_revision
+    - confirmation_count
+  caller_name:
+    - draft_revision
+    - confirmation_count
+  contact_phone:
+    - draft_revision
+    - confirmation_count
+
+# State-scoped tool visibility
+tools:
+  lookup_jurisdiction:
+    side_effect_class: read_only
+    execution_policy: NON_BLOCKING
+    response_schedule: WHEN_IDLE
+    allowed_when_missing:
+      - jurisdiction
+      - target_agency
+  check_duplicate_cases:
+    side_effect_class: read_only
+    execution_policy: NON_BLOCKING
+    response_schedule: SILENT
+    allowed_when_filled:
+      - location_address
+      - category
+  seal_grievance_draft:
+    side_effect_class: mutation
+    execution_policy: BLOCKING
+    response_schedule: WHEN_IDLE
+    requires_all_required_slots: true
+    requires_confirmations: 2

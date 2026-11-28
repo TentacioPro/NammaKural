@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open-Voice-Drafter · ElevenAgents &amp; Grafana Production Studio</title>
+  <style>
+    :root {
+      --bg: #070b14; --surface: #0f172a; --surface2: #162033; --border: #263449;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --emerald: #34d399;
+      --amber: #fbbf24; --rose: #fb7185; --violet: #a78bfa; --code: #04070d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    header { position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.25rem; background: rgba(15,23,42,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); gap: 0.75rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 0.98rem; }
+    .logo-dot { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #38bdf8, #818cf8); display: grid; place-items: center; color: #070b14; font-weight: 900; font-size: 0.78rem; }
+    .pill { font-size: 0.71rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); white-space: nowrap; }
+    .pill.ok { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.35); }
+    .pill.warn { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.35); }
+    .pill.err { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.4); }
+    .pill.violet { background: rgba(167,139,250,0.14); color: var(--violet); border-color: rgba(167,139,250,0.35); }
+    nav { display: flex; gap: 0.35rem; padding: 0.55rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+    nav button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 0.45rem 0.85rem; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+    nav button:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    nav button.active { background: rgba(56,189,248,0.15); color: var(--accent); border-color: rgba(56,189,248,0.4); }
+    main { max-width: 1480px; margin: 0 auto; padding: 1.15rem; }
+    .ws { display: none; }
+    .ws.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+    .card h3 { margin: 0 0 0.7rem; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin: 0.45rem 0 0.2rem; font-weight: 600; }
+    input, textarea, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.46rem 0.65rem; font-size: 0.82rem; font-family: inherit; }
+    textarea { min-height: 76px; resize: vertical; font-family: ui-monospace, monospace; }
+    .row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.55rem; }
+    .btn { background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 0.42rem 0.78rem; border-radius: 8px; font-weight: 600; font-size: 0.78rem; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #070b14; border-color: var(--accent); }
+    .btn.ok { background: rgba(52,211,153,0.18); color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+    .btn.danger { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.45); }
+    .log { background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem; max-height: 270px; overflow-y: auto; font-size: 0.76rem; font-family: ui-monospace, monospace; white-space: pre-wrap; color: #cbd5e1; }
+    .msg { padding: 0.48rem 0.68rem; border-radius: 8px; margin-bottom: 0.4rem; font-size: 0.82rem; }
+    .msg.user { background: rgba(56,189,248,0.12); border-left: 3px solid var(--accent); }
+    .msg.agent { background: rgba(52,211,153,0.1); border-left: 3px solid var(--emerald); }
+    .msg.alert { background: rgba(251,113,133,0.16); border-left: 3px solid var(--rose); }
+    /* ElevenLabs-Style Orb + Oscilloscope */
+    .voice-stage { display: flex; align-items: center; gap: 1rem; background: linear-gradient(135deg, #0b1326, #131c35); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+    .orb { width: 58px; height: 58px; border-radius: 999px; background: radial-gradient(circle at 35% 35%, #38bdf8, #3b82f6 55%, #1e1b4b); box-shadow: 0 0 24px rgba(56,189,248,0.45); flex-shrink: 0; transition: transform 0.12s, box-shadow 0.2s, background 0.2s; }
+    .orb.speaking { background: radial-gradient(circle at 35% 35%, #34d399, #10b981 55%, #064e3b); box-shadow: 0 0 30px rgba(52,211,153,0.65); }
+    .orb.barge { background: radial-gradient(circle at 35% 35%, #fb7185, #e11d48 55%, #4c0519); box-shadow: 0 0 32px rgba(251,113,133,0.85); transform: scale(1.12); }
+    canvas.wave { width: 100%; height: 58px; background: var(--code); border-radius: 8px; border: 1px solid var(--border); display: block; }
+    canvas.chart { width: 100%; height: 210px; background: var(--code); border-radius: 8px; border: 1px solid var(--border); display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.65rem; margin-bottom: 0.9rem; }
+    .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.68rem 0.8rem; }
+    .kpi .k { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .v { font-size: 1.2rem; font-weight: 800; margin-top: 0.18rem; color: var(--accent); }
+    .kpi .v.ok { color: var(--emerald); }
+    .kpi .v.warn { color: var(--amber); }
+    .diag-row { display: flex; justify-content: space-between; font-size: 0.75rem; padding: 0.28rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .ev-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px; margin-right: 0.35rem; }
+    .ev-tag.client { background: rgba(56,189,248,0.18); color: var(--accent); }
+    .ev-tag.server { background: rgba(167,139,250,0.18); color: var(--violet); }
+    .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 1rem; text-align: center; color: var(--muted); cursor: pointer; transition: border-color 0.15s; }
+    .dropzone:hover { border-color: var(--accent); color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { text-align: left; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-dot">OV</div>
+      <span>Open-Voice-Drafter Studio</span>
+      <span id="tierBadge" class="pill">Connecting...</span>
+      <span id="wsBadge" class="pill warn">WS: Disconnected</span>
+      <span id="vocabBadge" class="pill ok">Vocab v1.0.0</span>
+    </div>
+    <div class="row" style="margin:0;">
+      <input id="sessionId" value="studio-live-1" style="width:145px;padding:0.32rem 0.5rem;" aria-label="Session ID" />
+      <button class="btn ok" onclick="connectWS()">Connect WS</button>
+      <button class="btn primary" onclick="grantConsent(true)">Grant Consent</button>
+      <button class="btn danger" onclick="grantConsent(false)">Withdraw &amp; Wipe</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showWs('live', this)">1. Live Playground &amp; Client/Server Debugger</button>
+    <button onclick="showWs('builder', this)">2. Agent Config &amp; Model Swap</button>
+    <button onclick="showWs('lab', this)">3. Component Lab &amp; WAV Replay</button>
+    <button onclick="showWs('obs', this)">4. Grafana Telemetry &amp; Post-Call Analytics</button>
+    <button onclick="showWs('ops', this)">5. Vocab Trainer, Portal Queue &amp; Ops</button>
+  </nav>
+
+  <main>
+    <!-- WORKSPACE 1: LIVE PLAYGROUND & DUAL CLIENT/SERVER DEBUGGER -->
+    <section id="ws-live" class="ws active">
+      <div class="grid-2">
+        <div class="card">
+          <h3>
+            <span>ElevenAgents-Style Voice Playground</span>
+            <span id="epochBadge" class="pill">Epoch 1 &middot; LISTENING</span>
+          </h3>
+          <div class="voice-stage">
+            <div id="voiceOrb" class="orb" title="Agent voice state"></div>
+            <div style="flex:1;min-width:0;">
+              <canvas id="waveCanvas" class="wave" width="520" height="58"></canvas>
+              <div class="row" style="margin-top:0.35rem;justify-content:space-between;font-size:0.72rem;color:var(--muted);">
+                <span id="vadLabel">VAD Prob: 0.00 &middot; Noise: -60 dBFS</span>
+                <span id="flushLabel">Playback Queue: 0 chunks &middot; Last Flush: 0 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="transcriptBox" class="log" style="min-height:200px;font-family:inherit;"></div>
+          <label for="uttInput">Speak via WebAudio Mic or send utterance over live WebSocket</label>
+          <input id="uttInput" placeholder="My name is Priya Nair, phone 9876543210, leaking pipe in Ward 12 Market Square for 3 days." onkeydown="if(event.key==='Enter') sendTurn()" />
+          <div class="row">
+            <button class="btn primary" onclick="sendTurn()">Send Turn (WS)</button>
+            <button class="btn ok" id="micBtn" onclick="toggleLiveMic()">Start Live Mic</button>
+            <button class="btn" onclick="startBrowserDictation()">Dictate (SpeechAPI)</button>
+            <button class="btn danger" onclick="triggerBargeIn()">Barge-In / Flush Audio</button>
+            <button class="btn" onclick="hitlAction('takeover')">HITL Takeover</button>
+            <button class="btn" onclick="hitlAction('handback')">HITL Handback</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>Live Slot &amp; Grievance Draft Card (Mid-Flight Patch)</span>
+            <span id="revBadge" class="pill warn">Rev 1 &middot; Conf 0/2</span>
+          </h3>
+          <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:0.45rem;">
+            <div><label>Caller Name</label><input id="slot_caller_name" /></div>
+            <div><label>Contact Phone</label><input id="slot_contact_phone" /></div>
+            <div><label>Location Address</label><input id="slot_location_address" /></div>
+            <div><label>Jurisdiction</label><input id="slot_jurisdiction" /></div>
+            <div><label>Category</label><input id="slot_category" /></div>
+            <div><label>Target Agency</label><input id="slot_target_agency" /></div>
+          </div>
+          <label>Issue Description</label>
+          <textarea id="slot_issue_description"></textarea>
+          <div class="row">
+            <button class="btn primary" onclick="patchSlots()">Patch Slots Mid-Flight</button>
+            <input type="file" id="attFile" accept="image/png,image/jpeg,application/pdf" style="width:auto;max-width:210px;" />
+            <button class="btn" onclick="uploadAttachment()">Upload Evidence</button>
+            <span id="caseStatusBadge" class="pill">DRAFT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DUAL CLIENT-SIDE + SERVER-SIDE DIAGNOSTICS PANEL -->
+      <div class="grid-2" style="margin-top:1rem;">
+        <div class="card">
+          <h3><span>Client-Side Runtime Diagnostics</span><button class="btn" onclick="pingWS()">Ping RTT</button></h3>
+          <div id="clientDiagBox">
+            <div class="diag-row"><span>WebSocket RTT (ping/pong)</span><strong id="diagRtt">-- ms</strong></div>
+            <div class="diag-row"><span>Client Monotonic TTFA (Last)</span><strong id="diagTtfa">-- ms</strong></div>
+            <div class="diag-row"><span>Browser DSP Flags (AEC / NS / AGC)</span><strong id="diagDsp">echo=true, ns=true, agc=true</strong></div>
+            <div class="diag-row"><span>AudioContext Sample Rate / State</span><strong id="diagAudioCtx">not initialized</strong></div>
+            <div class="diag-row"><span>Last Client Playback Flush</span><strong id="diagFlush">0.0 ms</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>
+            <span>Live Protocol Event Inspector (Client &harr; Server)</span>
+            <button class="btn" onclick="$('eventStreamLog').innerHTML=''">Clear</button>
+          </h3>
+          <div id="eventStreamLog" class="log" style="max-height:190px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 2: AGENT BUILDER & MODEL SWAP -->
+    <section id="ws-builder" class="ws">
+      <div class="grid-2">
+        <div class="card">
+          <h3><span>Agent Behavior &amp; Voice Physics Settings</span><button class="btn danger" onclick="canaryRollback()">Canary Rollback</button></h3>
+          <label>First Message (spoken when session opens)</label>
+          <input id="cfgFirstMsg" />
+          <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:0.5rem;">
+            <div><label>Pause-Hold Window (ms)</label><input id="cfgHoldMs" type="number" value="300" /></div>
+            <div><label>Critical Readback Speed (x)</label><input id="cfgReadbackRate" type="number" step="0.05" value="0.75" /></div>
+          </div>
+          <label><input id="cfgComfortNoise" type="checkbox" style="width:auto;margin-right:6px;" /> Enable -55 dBFS Pink Comfort Noise</label>
+          <div class="row">
+            <button class="btn primary" onclick="saveAgentConfig()">Save Config (Snapshot Canary)</button>
+            <button class="btn" onclick="loadAgentConfig()">Reload</button>
+          </div>
+          <pre id="cfgOut" class="log" style="margin-top:0.65rem;"></pre>
+        </div>
+
+        <div class="card">
+          <h3><span>1-Click Model &amp; Provider Stack Presets</span></h3>
+          <p style="font-size:0.78rem;color:var(--muted);margin-top:0;">Hot-swap adapters at runtime without restarting. Set provider API keys in env vars for Tier 1/2.</p>
+          <div class="row">
+            <button class="btn primary" onclick="applyPreset('tier0_cpu')">Tier 0: Zero-Key CPU</button>
+            <button class="btn ok" onclick="applyPreset('gemini_voice')">Gemini 2.5 Flash (Voice Fast Path)</button>
+            <button class="btn ok" onclick="applyPreset('gemma4_e2b')">Gemma 4 E2B Q4_K_M (Local)</button>
+            <button class="btn violet" style="border-color:rgba(167,139,250,0.45);color:var(--violet);" onclick="applyPreset('sarvam_e2e')">Sarvam AI End-to-End</button>
+            <button class="btn" onclick="applyPreset('deepgram_gemma4')">Deepgram + Gemma 4 + Aura</button>
+          </div>
+          <label>Custom OpenAI-Compatible Base URL / Model (for Ollama / vLLM / llama.cpp)</label>
+          <div class="row">
+            <input id="customBaseUrl" placeholder="http://localhost:11434/v1" style="flex:1;" />
+            <input id="customModel" placeholder="gemma4:e2b-it-q4_K_M" style="width:200px;" />
+          </div>
+          <div class="row">
+            <button class="btn" onclick="fetchIceServers()">Mint Ephemeral HMAC TURN</button>
+            <button class="btn" onclick="fetchPlivoXml()">Preview Plivo &lt;Stream&gt; XML</button>
+          </div>
+          <pre id="presetOut" class="log" style="margin-top:0.65rem;"></pre>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:1rem;">
+        <div class="card">
+          <h3><span>No-Code Pipeline Config Editor (All 6 Domains)</span><span class="pill ok">Live Hot-Reload</span></h3>
+          <div class="row" style="margin-top:0;">
+            <select id="cfgDomainSel" onchange="loadDomainEditor()" style="flex:1;">
+              <option value="providers">providers (Adapters &amp; Runtime)</option>
+              <option value="workflow">workflow (Slots, DAG &amp; Tool Gating)</option>
+              <option value="locale">locale (Endpointing, Backchannels, Safety Rules)</option>
+              <option value="channel">channel (Target Gov Portal Contract)</option>
+              <option value="agent_and_tools">agent_and_tools (Prompts &amp; Pacing)</option>
+              <option value="vocab_pack">vocab_pack (4-Layer Vocab &amp; Denylist)</option>
+            </select>
+            <input id="cfgChangeReason" placeholder="Change reason for audit log..." style="flex:1;" />
+          </div>
+          <textarea id="cfgDomainJson" style="min-height:190px;margin-top:0.5rem;"></textarea>
+          <div class="row">
+            <button class="btn primary" onclick="saveDomainConfig()">Apply Live &amp; Save Revision</button>
+            <button class="btn" onclick="loadDomainEditor()">Reload Domain</button>
+          </div>
+          <h4 style="margin:0.8rem 0 0.4rem;font-size:0.8rem;color:var(--muted);">Traceable Revision History (1-Click Time-Travel Restore)</h4>
+          <div style="max-height:160px;overflow-y:auto;">
+            <table>
+              <thead><tr><th>Revision</th><th>Domain</th><th>Changed Keys</th><th>Reason</th><th>Restore</th></tr></thead>
+              <tbody id="revTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span>Tools, MCP Servers &amp; Subagent / Human Transfer</span></h3>
+          <div class="row" style="margin-top:0;">
+            <select id="subagentSel" style="flex:1;">
+              <option value="intake_primary">intake_primary (Primary Civic Intake)</option>
+              <option value="emergency_triage">emergency_triage (Emergency Safety Triage)</option>
+              <option value="status_tracker">status_tracker (Case Status &amp; Follow-Up)</option>
+            </select>
+            <button class="btn primary" onclick="transferSubagent()">Transfer to Subagent</button>
+            <button class="btn danger" onclick="transferHuman()">Warm Human Transfer</button>
+          </div>
+          <label>Register MCP Server (JSON-RPC 2.0 + Approval Gate)</label>
+          <div class="row" style="margin-top:0.2rem;">
+            <input id="mcpId" placeholder="server_id (e.g. civic_mcp)" style="width:140px;" />
+            <input id="mcpUrl" placeholder="http://localhost:9000/mcp" style="flex:1;" />
+            <button class="btn ok" onclick="registerMcp()">Add MCP</button>
+          </div>
+          <div class="row">
+            <button class="btn" onclick="refreshToolsMcp()">Refresh Tools &amp; Transfers</button>
+          </div>
+          <pre id="toolsMcpOut" class="log" style="margin-top:0.6rem;max-height:220px;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 3: COMPONENT LAB & WAV REPLAY -->
+    <section id="ws-lab" class="ws">
+      <div class="grid-3">
+        <div class="card">
+          <h3>Drag-and-Drop WAV Replay Tester</h3>
+          <div class="dropzone" onclick="$('wavUpload').click()">
+            Click or drop a 8 kHz / 16 kHz <strong>.wav</strong> file to run live DSP + VAD + Silence Gate
+            <input type="file" id="wavUpload" accept=".wav,audio/wav" style="display:none;" onchange="uploadWavLab(this.files[0])" />
+          </div>
+          <label>Optional Replay Hint Transcript</label>
+          <input id="wavHint" placeholder="pipe leak in Ward 12" />
+          <div class="row">
+            <button class="btn primary" onclick="runLabDsp()">Test Synthetic 8 kHz Narrowband</button>
+            <button class="btn ok" onclick="runEvalGate()">Run Full Release Eval Gate</button>
+          </div>
+          <pre id="labDspOut" class="log" style="margin-top:0.6rem;"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Privacy Firewall + NLU + Multi-Intent</h3>
+          <label>Raw Utterance (tests PII scrubbing, phonetic repair &amp; multi-intent)</label>
+          <textarea id="labNluText">My phone is 9876543210, there is a pot whole and a street lite broken in word 12 Market Square</textarea>
+          <div class="row"><button class="btn primary" onclick="runLabNlu()">Run NLU + Scrub + Decompose</button></div>
+          <pre id="labNluOut" class="log" style="margin-top:0.6rem;"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Speech Normalizer, Safety &amp; Outbox</h3>
+          <label>Input Text</label>
+          <textarea id="labNormText">**Confirmed!** Your OTP for Ward 12 is 9876543210.</textarea>
+          <div class="row">
+            <button class="btn primary" onclick="runLabNorm(true)">Normalize (0.75x)</button>
+            <button class="btn danger" onclick="runLabSafety()">Check Safety Guard</button>
+            <button class="btn ok" onclick="runPostCall()">Run Outbox Worker</button>
+          </div>
+          <pre id="labNormOut" class="log" style="margin-top:0.6rem;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 4: GRAFANA TELEMETRY & POST-CALL ANALYTICS -->
+    <section id="ws-obs" class="ws">
+      <div class="row" style="margin-bottom:0.8rem;">
+        <button class="btn primary" onclick="refreshTelemetry()">Refresh Dashboards</button>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Client Monotonic TTFA Time-Series (500 ms SLA Line)</h3>
+          <canvas id="ttfaChart" class="chart" width="640" height="210"></canvas>
+        </div>
+        <div class="card">
+          <h3>Per-Stage Latency Waterfall (P50 vs P95 ms)</h3>
+          <canvas id="stageChart" class="chart" width="640" height="210"></canvas>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:1rem;">
+        <div class="card">
+          <h3>PII-Free OTel Trace Spans &amp; Prometheus /metrics</h3>
+          <pre id="spansRaw" class="log" style="max-height:170px;margin-bottom:0.5rem;"></pre>
+          <pre id="promRaw" class="log" style="max-height:160px;"></pre>
+        </div>
+        <div class="card">
+          <h3>Blinded Human Listening Rubric (Worst-5% P95 QA)</h3>
+          <div class="grid-3" style="grid-template-columns:repeat(3,1fr);gap:0.45rem;">
+            <div><label>Naturalness (1-5)</label><input id="rubNat" type="number" min="1" max="5" value="5" /></div>
+            <div><label>Barge-In (1-5)</label><input id="rubBarge" type="number" min="1" max="5" value="5" /></div>
+            <div><label>Accuracy (1-5)</label><input id="rubAcc" type="number" min="1" max="5" value="5" /></div>
+          </div>
+          <label>Reviewer Notes</label>
+          <input id="rubNotes" placeholder="Clear 0.75x readback, zero false interruptions." />
+          <div class="row"><button class="btn primary" onclick="submitRubric()">Save Rubric Review</button></div>
+          <pre id="rubricList" class="log" style="margin-top:0.55rem;max-height:160px;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 5: VOCAB TRAINER, PORTAL QUEUE & OPS -->
+    <section id="ws-ops" class="ws">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Local Vocabulary Expander &amp; Atomic Hot-Reload</h3>
+          <label>JSONL / CSV / TXT Terms &amp; Phonetic Pairs (Denylist Enforced)</label>
+          <textarea id="vocabInput">{"slot":"location_address","wrong":"buss stand","right":"Bus Stand","pronunciation":"Bus Stand"}
+{"slot":"category","wrong":"no","right":"yes"}</textarea>
+          <div class="row">
+            <button class="btn primary" onclick="trainVocab()">Compile, Gate &amp; Hot-Reload</button>
+            <button class="btn" onclick="refreshVocab()">View Active Pack</button>
+          </div>
+          <pre id="vocabOut" class="log" style="margin-top:0.6rem;"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Day-2 Kill Switch, Drain &amp; Synthetic Health Probes</h3>
+          <div class="row">
+            <button class="btn danger" onclick="toggleOps('kill_switch', true)">Activate Kill Switch</button>
+            <button class="btn ok" onclick="toggleOps('kill_switch', false)">Clear Kill Switch</button>
+            <button class="btn" onclick="runProbes()">Run Synthetic Probes</button>
+            <button class="btn primary" onclick="refreshOps()">Refresh Portal Queue</button>
+            <button class="btn ok" onclick="runAudit65()">Audit 65 Concepts</button>
+          </div>
+          <pre id="probesOut" class="log" style="margin-top:0.6rem;max-height:170px;"></pre>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <h3>Government Portal Grievance Queue &amp; Honest Lifecycle Tracker</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Case ID</th><th>Status</th><th>Rev / Conf</th><th>Agency</th><th>Cluster</th><th>Submitted?</th></tr></thead>
+            <tbody id="casesTableBody"></tbody>
+          </table>
+        </div>
+        <pre id="outboxRaw" class="log" style="margin-top:0.65rem;max-height:180px;"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const sid = () => $('sessionId').value.trim() || 'studio-live-1';
+    let ws = null, audioCtx = null, micStream = null, micProc = null, activeSources = [], currentEpoch = 1, lastFlushMs = 0, lastTurnStartMs = 0, pingSentAt = 0;
+
+    function showWs(name, btn) {
+      document.querySelectorAll('.ws').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      $('ws-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'builder') { loadAgentConfig(); loadDomainEditor(); refreshToolsMcp(); }
+      if (name === 'obs') refreshTelemetry();
+      if (name === 'ops') { refreshOps(); refreshVocab(); runProbes(); }
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json', 'X-Operator-Role': 'admin' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const txt = await res.text();
+      try { return { ok: res.ok, status: res.status, data: JSON.parse(txt) }; }
+      catch { return { ok: res.ok, status: res.status, data: txt }; }
+    }
+
+    function logEvent(side, type, payload) {
+      const box = $('eventStreamLog');
+      const line = document.createElement('div');
+      line.innerHTML = `<span class="ev-tag ${side}">${side.toUpperCase()}</span><strong>${type}</strong> ${JSON.stringify(payload).slice(0, 180)}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendMsg(role, text, meta = '') {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.innerHTML = `<strong>${role.toUpperCase()}:</strong> ${text}${meta ? `<div style="font-size:0.71rem;color:#94a3b8;margin-top:2px;">${meta}</div>` : ''}`;
+      $('transcriptBox').appendChild(div);
+      $('transcriptBox').scrollTop = $('transcriptBox').scrollHeight;
+    }
+
+    function syncSlots(slots, rev, conf, status) {
+      ['caller_name', 'contact_phone', 'location_address', 'jurisdiction', 'category', 'target_agency', 'issue_description'].forEach(k => {
+        if ($('slot_' + k)) $('slot_' + k).value = (slots && slots[k]) || '';
+      });
+      if (rev !== undefined) $('revBadge').textContent = `Rev ${rev} · Conf ${conf || 0}/2`;
+      if (status) $('caseStatusBadge').textContent = status;
+    }
+
+    // --- WebAudio Sub-100ms Playback & Flush Engine ---
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      $('diagAudioCtx').textContent = `${audioCtx.sampleRate} Hz / ${audioCtx.state}`;
+      return audioCtx;
+    }
+
+    function flushClientPlayback(reason = 'barge_in') {
+      const t0 = performance.now();
+      activeSources.forEach(src => { try { src.stop(); } catch {} });
+      activeSources = [];
+      lastFlushMs = Number((performance.now() - t0).toFixed(2));
+      $('diagFlush').textContent = `${lastFlushMs} ms (${reason})`;
+      $('flushLabel').textContent = `Playback Queue: 0 chunks · Last Flush: ${lastFlushMs} ms`;
+      $('voiceOrb').className = 'orb barge';
+      setTimeout(() => { $('voiceOrb').className = 'orb'; }, 450);
+    }
+
+    function playPcm16Base64(b64, sampleRate = 16000, epoch = 1) {
+      if (epoch < currentEpoch) return;
+      const ctx = ensureAudioCtx();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const i16 = new Int16Array(bytes.buffer);
+      const buf = ctx.createBuffer(1, i16.length, sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 32768.0;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      activeSources.push(src);
+      $('voiceOrb').className = 'orb speaking';
+      $('flushLabel').textContent = `Playback Queue: ${activeSources.length} chunks · Last Flush: ${lastFlushMs} ms`;
+      drawWaveSamples(ch, '#34d399');
+      src.onended = () => {
+        activeSources = activeSources.filter(s => s !== src);
+        $('flushLabel').textContent = `Playback Queue: ${activeSources.length} chunks · Last Flush: ${lastFlushMs} ms`;
+        if (activeSources.length === 0) $('voiceOrb').className = 'orb';
+      };
+      src.start();
+    }
+
+    function drawWaveSamples(samples, color = '#38bdf8') {
+      const c = $('waveCanvas'), ctx = c.getContext('2d');
+      ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+      const step = Math.max(1, Math.floor(samples.length / c.width));
+      for (let x = 0; x < c.width; x++) {
+        const y = (0.5 - (samples[x * step] || 0) * 0.45) * c.height;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // --- ElevenLabs-Protocol WebSocket Client ---
+    function connectWS() {
+      if (ws) ws.close();
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/ws/voice/${encodeURIComponent(sid())}`);
+      ws.onopen = () => { $('wsBadge').textContent = 'WS: Connected'; $('wsBadge').className = 'pill ok'; pingWS(); };
+      ws.onclose = () => { $('wsBadge').textContent = 'WS: Disconnected'; $('wsBadge').className = 'pill warn'; };
+      ws.onmessage = async (ev) => {
+        const msg = JSON.parse(ev.data);
+        logEvent('server', msg.type, msg.type === 'audio' ? { seq: msg.seq, epoch: msg.epoch, bytes: (msg.audio_base_64 || '').length } : msg);
+        if (msg.type === 'conversation_initiation_metadata') {
+          currentEpoch = msg.epoch;
+          $('epochBadge').textContent = `Epoch ${msg.epoch} · ${msg.state}`;
+        } else if (msg.type === 'pong') {
+          const rtt = Number((performance.now() - pingSentAt).toFixed(1));
+          $('diagRtt').textContent = `${rtt} ms`;
+          ws.send(JSON.stringify({ type: 'pong', rtt_ms: rtt }));
+        } else if (msg.type === 'vad_score') {
+          $('vadLabel').textContent = `VAD Prob: ${msg.vad_score} · Noise: ${msg.noise_floor_db} dBFS`;
+          $('epochBadge').textContent = `Epoch ${msg.epoch} · ${msg.state}`;
+        } else if (msg.type === 'interruption') {
+          currentEpoch = msg.epoch;
+          flushClientPlayback(msg.reason || 'server_interruption');
+          $('epochBadge').textContent = `Epoch ${msg.epoch} · LISTENING`;
+        } else if (msg.type === 'guardrail_triggered') {
+          appendMsg('alert', `EMERGENCY ${msg.verdict.priority}: ${msg.verdict.emergency_number}`);
+        } else if (msg.type === 'agent_response') {
+          const d = msg.payload;
+          currentEpoch = d.epoch;
+          $('epochBadge').textContent = `Epoch ${d.epoch} · ${d.state}`;
+          if (d.display_text) {
+            appendMsg('agent', d.display_text, `Rate ${d.speaking_rate}x · Redactions: ${(d.redactions_applied || []).join(',') || 'none'} · Server: ${(d.stage_timings_ms || {}).total_server_ms || 0}ms`);
+          }
+          syncSlots(d.filled_slots, d.draft_revision, d.confirmation_count, d.case_status);
+        } else if (msg.type === 'audio') {
+          if (lastTurnStartMs > 0) {
+            const t1 = performance.now();
+            const ttfa = Number((t1 - lastTurnStartMs).toFixed(1));
+            $('diagTtfa').textContent = `${ttfa} ms`;
+            await api('/v1/telemetry/playback', 'POST', { speech_end_client_monotonic_ms: lastTurnStartMs, first_audio_play_client_monotonic_ms: t1, injected_text_turn: false });
+            lastTurnStartMs = 0;
+          }
+          playPcm16Base64(msg.audio_base_64, msg.sample_rate_hz, msg.epoch);
+        }
+      };
+    }
+
+    function pingWS() {
+      if (!ws || ws.readyState !== 1) return;
+      pingSentAt = performance.now();
+      ws.send(JSON.stringify({ type: 'ping', event_id: Date.now() }));
+      logEvent('client', 'ping', {});
+    }
+
+    async function grantConsent(granted) {
+      await api(`/v1/sessions/${encodeURIComponent(sid())}/consent`, 'POST', { granted });
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'consent', granted }));
+      logEvent('client', 'consent', { granted });
+      appendMsg(granted ? 'agent' : 'alert', granted ? 'Consent granted. Voice & data collection active.' : 'Consent withdrawn. Transient state wiped.');
+      if (!granted) { flushClientPlayback('consent_wiped'); syncSlots({}, 1, 0, 'WIPED'); }
+    }
+
+    async function sendTurn() {
+      const text = $('uttInput').value.trim();
+      if (!text) return;
+      ensureAudioCtx();
+      appendMsg('user', text);
+      $('uttInput').value = '';
+      lastTurnStartMs = performance.now();
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'user_message', text, confidence: 0.92, injected_text_turn: false }));
+        logEvent('client', 'user_message', { len: text.length });
+      } else {
+        const r = await api(`/v1/sessions/${encodeURIComponent(sid())}/turn`, 'POST', { text, confidence: 0.92, injected_text_turn: false });
+        const t1 = performance.now();
+        if (r.ok) {
+          const d = r.data;
+          appendMsg('agent', d.display_text, `Rate ${d.speaking_rate}x · Server: ${(d.stage_timings_ms||{}).total_server_ms||0}ms`);
+          syncSlots(d.filled_slots, d.draft_revision, d.confirmation_count, d.case_status);
+          $('diagTtfa').textContent = `${(t1 - lastTurnStartMs).toFixed(1)} ms`;
+          await api('/v1/telemetry/playback', 'POST', { speech_end_client_monotonic_ms: lastTurnStartMs, first_audio_play_client_monotonic_ms: t1, injected_text_turn: false });
+        }
+        lastTurnStartMs = 0;
+      }
+    }
+
+    function triggerBargeIn() {
+      flushClientPlayback('manual_barge_in');
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'barge_in' }));
+        logEvent('client', 'barge_in', {});
+      }
+    }
+
+    async function toggleLiveMic() {
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+        $('micBtn').textContent = 'Start Live Mic';
+        return;
+      }
+      try {
+        const constraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+        micStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const settings = micStream.getAudioTracks()[0].getSettings();
+        $('diagDsp').textContent = `echo=${settings.echoCancellation}, ns=${settings.noiseSuppression}, agc=${settings.autoGainControl}`;
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(micStream);
+        micProc = ctx.createScriptProcessor(2048, 1, 1);
+        let seq = 0;
+        micProc.onaudioprocess = (e) => {
+          const ch = e.inputBuffer.getChannelData(0);
+          drawWaveSamples(ch, '#38bdf8');
+          if (ws && ws.readyState === 1) {
+            const i16 = new Int16Array(ch.length);
+            for (let i = 0; i < ch.length; i++) i16[i] = Math.max(-32768, Math.min(32767, ch[i] * 32767));
+            const b64 = btoa(String.fromCharCode(...new Uint8Array(i16.buffer)));
+            ws.send(JSON.stringify({ type: 'user_audio_chunk', pcm_b64: b64, rate_hz: ctx.sampleRate, ch: 1, seq: ++seq, client_dsp_flags: { echoCancellation: !!settings.echoCancellation, noiseSuppression: !!settings.noiseSuppression, autoGainControl: !!settings.autoGainControl } }));
+          }
+        };
+        src.connect(micProc); micProc.connect(ctx.destination);
+        $('micBtn').textContent = 'Stop Live Mic';
+      } catch (err) {
+        appendMsg('alert', 'Mic access unavailable: ' + err.message);
+      }
+    }
+
+    function startBrowserDictation() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { appendMsg('alert', 'Browser SpeechRecognition not supported here.'); return; }
+      const rec = new SR(); rec.lang = 'en-US';
+      rec.onresult = e => { $('uttInput').value = e.results[0][0].transcript; sendTurn(); };
+      rec.start();
+    }
+
+    async function patchSlots() {
+      const patches = {};
+      ['caller_name', 'contact_phone', 'location_address', 'jurisdiction', 'category', 'target_agency', 'issue_description'].forEach(k => {
+        const v = $('slot_' + k).value.trim(); if (v) patches[k] = v;
+      });
+      const r = await api(`/v1/sessions/${encodeURIComponent(sid())}/slots`, 'PATCH', { patches });
+      if (!r.ok) { appendMsg('alert', JSON.stringify(r.data)); return; }
+      syncSlots(r.data.filled_slots, r.data.draft_revision, r.data.confirmation_count, 'PATCHED');
+      logEvent('client', 'contextual_update', r.data);
+      appendMsg('agent', `Mid-flight patch applied. Invalidated downstream: ${(r.data.invalidated || []).join(', ') || 'none'}`);
+    }
+
+    async function uploadAttachment() {
+      const file = $('attFile').files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const b64 = reader.result.split(',')[1];
+        const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/attachments`, 'POST', { filename: file.name, mime_type: file.type || 'application/octet-stream', content_b64: b64 });
+        appendMsg(r.ok ? 'agent' : 'alert', r.ok ? `Attachment linked: ${file.name} (${r.data.total_attachments} total)` : JSON.stringify(r.data));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function hitlAction(act) {
+      const r = await api(`/v1/studio/hitl/${encodeURIComponent(sid())}/${act}`, 'POST', { operator_id: 'staff-01' });
+      if (r.ok) {
+        $('epochBadge').textContent = `Epoch ${r.data.epoch} · ${r.data.state}`;
+        appendMsg('alert', `HITL ${act.toUpperCase()} -> State: ${r.data.state}`);
+      }
+    }
+
+    // --- Workspace 2: Builder & Presets ---
+    async function loadAgentConfig() {
+      const r = await api('/v1/studio/agent/config');
+      if (r.ok) {
+        const s = r.data.agent_settings;
+        $('cfgFirstMsg').value = s.first_message || '';
+        $('cfgHoldMs').value = s.pause_hold_window_ms || 300;
+        $('cfgReadbackRate').value = s.critical_readback_rate || 0.75;
+        $('cfgComfortNoise').checked = !!s.comfort_noise_enabled;
+        $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+      }
+    }
+    async function saveAgentConfig() {
+      const r = await api('/v1/studio/agent/config', 'POST', {
+        first_message: $('cfgFirstMsg').value,
+        pause_hold_window_ms: Number($('cfgHoldMs').value),
+        critical_readback_rate: Number($('cfgReadbackRate').value),
+        comfort_noise_enabled: $('cfgComfortNoise').checked,
+      });
+      $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function canaryRollback() {
+      const r = await api('/v1/studio/ops/rollback', 'POST', {});
+      $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+      if (r.ok) loadAgentConfig();
+    }
+    async function applyPreset(preset) {
+      const r = await api('/v1/studio/ops/providers', 'POST', {
+        layer: 'preset', provider: preset,
+        base_url: $('customBaseUrl').value.trim() || null,
+        model: $('customModel').value.trim() || null,
+      });
+      $('presetOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function fetchIceServers() {
+      const r = await api('/v1/webrtc/ice-servers');
+      $('presetOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function fetchPlivoXml() {
+      const r = await api('/v1/telephony/plivo/answer');
+      $('presetOut').textContent = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+    }
+
+    // --- Workspace 3: Lab & WAV Replay ---
+    async function uploadWavLab(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const b64 = reader.result.split(',')[1];
+        const r = await api('/v1/studio/lab/wav-replay', 'POST', { filename: file.name, wav_b64: b64, hint_text: $('wavHint').value });
+        $('labDspOut').textContent = JSON.stringify(r.data, null, 2);
+      };
+      reader.readAsDataURL(file);
+    }
+    async function runLabDsp() {
+      const r = await api('/v1/studio/lab/dsp', 'POST', { sample_rate_hz: 8000, duration_ms: 200, tone_hz: 300 });
+      $('labDspOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runEvalGate() {
+      $('labDspOut').textContent = 'Running 16kHz/8kHz/30s-silence WAV replay + stateful DB golden assertions...';
+      const r = await api('/v1/studio/lab/eval-gate', 'POST', {});
+      $('labDspOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runLabNlu() {
+      const r = await api('/v1/studio/lab/nlu', 'POST', { text: $('labNluText').value });
+      $('labNluOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runLabNorm(crit) {
+      const r = await api('/v1/studio/lab/normalizer', 'POST', { display_text: $('labNormText').value, is_critical_readback: crit });
+      $('labNormOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runLabSafety() {
+      const r = await api('/v1/studio/lab/safety', 'POST', { text: $('labNormText').value });
+      $('labNormOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runPostCall() {
+      const r = await api('/v1/studio/lab/post-call/process', 'POST', {});
+      $('labNormOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+
+    // --- Workspace 4: Grafana Canvas Charts & Analytics ---
+    function drawTtfaChart(series) {
+      const c = $('ttfaChart'), ctx = c.getContext('2d');
+      ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, c.width, c.height);
+      const maxVal = Math.max(600, ...series.map(p => p.ttfa_ms), 100);
+      // 500ms SLA dashed line
+      const slaY = c.height - 24 - (500 / maxVal) * (c.height - 44);
+      ctx.strokeStyle = 'rgba(251,113,133,0.65)'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(36, slaY); ctx.lineTo(c.width - 12, slaY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fb7185'; ctx.font = '11px monospace'; ctx.fillText('500ms SLA', c.width - 80, slaY - 5);
+
+      if (!series.length) {
+        ctx.fillStyle = '#64748b'; ctx.fillText('Send voice turns to populate live client-monotonic TTFA series...', 48, c.height / 2);
+        return;
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+      series.forEach((pt, idx) => {
+        const x = 36 + (idx / Math.max(1, series.length - 1)) * (c.width - 54);
+        const y = c.height - 24 - (pt.ttfa_ms / maxVal) * (c.height - 44);
+        idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawStageChart(stages) {
+      const c = $('stageChart'), ctx = c.getContext('2d');
+      ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, c.width, c.height);
+      const keys = Object.keys(stages || {});
+      if (!keys.length) {
+        ctx.fillStyle = '#64748b'; ctx.font = '11px monospace'; ctx.fillText('No per-stage latency samples recorded yet.', 40, c.height / 2);
+        return;
+      }
+      const maxMs = Math.max(20, ...keys.map(k => stages[k].p95_ms || 0));
+      const rowH = Math.min(36, (c.height - 24) / keys.length);
+      keys.forEach((k, i) => {
+        const y = 14 + i * rowH;
+        const p50 = stages[k].p50_ms || 0, p95 = stages[k].p95_ms || 0;
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px monospace'; ctx.fillText(k.toUpperCase(), 12, y + 16);
+        const w95 = (p95 / maxMs) * (c.width - 170);
+        const w50 = (p50 / maxMs) * (c.width - 170);
+        ctx.fillStyle = 'rgba(167,139,250,0.45)'; ctx.fillRect(100, y + 4, Math.max(4, w95), 16);
+        ctx.fillStyle = '#34d399'; ctx.fillRect(100, y + 4, Math.max(4, w50), 16);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(`P50 ${p50} / P95 ${p95}ms`, 108 + w95, y + 16);
+      });
+    }
+
+    async function refreshTelemetry() {
+      const [sum, prom, rub] = await Promise.all([api('/v1/telemetry/summary'), api('/metrics'), api('/v1/studio/analytics/rubric')]);
+      if (sum.ok) {
+        const t = sum.data.metrics.ttfa_client_monotonic_ms;
+        const q = sum.data.metrics.quality_kpis || {};
+        $('kpiGrid').innerHTML = `
+          <div class="kpi"><div class="k">TTFA P50 / P95</div><div class="v ${t.p95 <= 500 ? 'ok' : 'warn'}">${t.p50} / ${t.p95} ms</div></div>
+          <div class="kpi"><div class="k">Entity Error Rate</div><div class="v ok">${q.eer_pct ?? 0}%</div></div>
+          <div class="kpi"><div class="k">False / Missed Int.</div><div class="v">${q.fir_pct ?? 0}% / ${q.mir_pct ?? 0}%</div></div>
+          <div class="kpi"><div class="k">Dead-Air Ratio</div><div class="v">${q.dead_air_ratio_pct ?? 0}%</div></div>
+          <div class="kpi"><div class="k">Silence Halluc.</div><div class="v ok">${q.hallucination_on_silence_pct ?? 0}%</div></div>
+          <div class="kpi"><div class="k">WS RTT P50</div><div class="v">${q.ws_rtt_p50_ms ?? 0} ms</div></div>
+        `;
+        drawTtfaChart(sum.data.metrics.ttfa_series || []);
+        drawStageChart(sum.data.metrics.stages || {});
+        $('spansRaw').textContent = JSON.stringify(sum.data.recent_spans, null, 2);
+      }
+      if (prom.ok) $('promRaw').textContent = typeof prom.data === 'string' ? prom.data : JSON.stringify(prom.data);
+      if (rub.ok) $('rubricList').textContent = JSON.stringify(rub.data.reviews, null, 2);
+    }
+
+    async function submitRubric() {
+      await api('/v1/studio/analytics/rubric', 'POST', {
+        session_id: sid(),
+        naturalness_1_to_5: Number($('rubNat').value),
+        barge_in_quality_1_to_5: Number($('rubBarge').value),
+        accuracy_1_to_5: Number($('rubAcc').value),
+        notes: $('rubNotes').value,
+      });
+      refreshTelemetry();
+    }
+
+    // --- Workspace 5: Vocab, Portal Queue & Ops ---
+    async function refreshVocab() {
+      const r = await api('/v1/studio/vocab');
+      $('vocabOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function trainVocab() {
+      const r = await api('/v1/studio/vocab/train', 'POST', { dataset_content: $('vocabInput').value, dataset_format: 'jsonl', include_live_oov_diffs: true, auto_promote: true });
+      $('vocabOut').textContent = JSON.stringify(r.data, null, 2);
+      
+    let allConfigDomains = {};
+    async function loadDomainEditor() {
+      const r = await api('/v1/studio/config/domains');
+      if (!r.ok) return;
+      allConfigDomains = r.data.domains || {};
+      const dom = $('cfgDomainSel').value;
+      $('cfgDomainJson').value = JSON.stringify(allConfigDomains[dom] || {}, null, 2);
+      const rows = (r.data.recent_revisions || []).map(rv => `<tr>
+        <td><code>${rv.rev_id}</code></td><td>${rv.domain}</td>
+        <td>${(rv.changed_keys || []).slice(0,3).join(', ')}</td><td>${rv.reason}</td>
+        <td><button class="btn" onclick="restoreRevision('${rv.rev_id}')">Restore</button></td>
+      </tr>`).join('');
+      $('revTableBody').innerHTML = rows;
+    }
+    async function saveDomainConfig() {
+      const dom = $('cfgDomainSel').value;
+      try {
+        const parsed = JSON.parse($('cfgDomainJson').value);
+        const r = await api(`/v1/studio/config/${dom}`, 'PUT', { config: parsed, reason: $('cfgChangeReason').value.trim() || 'ui_no_code_edit' });
+        $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+        loadDomainEditor();
+      } catch (e) { $('cfgOut').textContent = 'Invalid JSON: ' + e.message; }
+    }
+    async function restoreRevision(revId) {
+      const r = await api(`/v1/studio/config/restore/${revId}`, 'POST', {});
+      $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+      loadDomainEditor(); loadAgentConfig();
+    }
+    async function refreshToolsMcp() {
+      const r = await api('/v1/studio/tools/state');
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function registerMcp() {
+      const id = $('mcpId').value.trim() || 'civic_mcp';
+      const url = $('mcpUrl').value.trim() || 'http://localhost:9000/mcp';
+      await api('/v1/studio/tools/mcp', 'POST', { server_id: id, name: id, url, approval_policy: 'require_approval' });
+      refreshToolsMcp(); loadDomainEditor();
+    }
+    async function transferSubagent() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-agent`, 'POST', { target_agent_id: $('subagentSel').value, reason: 'studio_ui_transfer' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function transferHuman() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-human`, 'POST', { target_queue: 'civic_escalation_desk', whisper_summary: 'Warm handoff from Studio UI' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runAudit65() {
+      const r = await api('/v1/studio/ops/audit-65');
+      $('probesOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+
+    refreshHealth();
+    }
+    async function runProbes() {
+      const r = await api('/v1/studio/ops/probes');
+      $('probesOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function toggleOps(flag, val) {
+      await api('/v1/studio/ops/controls', 'POST', { [flag]: val });
+      
+    let allConfigDomains = {};
+    async function loadDomainEditor() {
+      const r = await api('/v1/studio/config/domains');
+      if (!r.ok) return;
+      allConfigDomains = r.data.domains || {};
+      const dom = $('cfgDomainSel').value;
+      $('cfgDomainJson').value = JSON.stringify(allConfigDomains[dom] || {}, null, 2);
+      const rows = (r.data.recent_revisions || []).map(rv => `<tr>
+        <td><code>${rv.rev_id}</code></td><td>${rv.domain}</td>
+        <td>${(rv.changed_keys || []).slice(0,3).join(', ')}</td><td>${rv.reason}</td>
+        <td><button class="btn" onclick="restoreRevision('${rv.rev_id}')">Restore</button></td>
+      </tr>`).join('');
+      $('revTableBody').innerHTML = rows;
+    }
+    async function saveDomainConfig() {
+      const dom = $('cfgDomainSel').value;
+      try {
+        const parsed = JSON.parse($('cfgDomainJson').value);
+        const r = await api(`/v1/studio/config/${dom}`, 'PUT', { config: parsed, reason: $('cfgChangeReason').value.trim() || 'ui_no_code_edit' });
+        $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+        loadDomainEditor();
+      } catch (e) { $('cfgOut').textContent = 'Invalid JSON: ' + e.message; }
+    }
+    async function restoreRevision(revId) {
+      const r = await api(`/v1/studio/config/restore/${revId}`, 'POST', {});
+      $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+      loadDomainEditor(); loadAgentConfig();
+    }
+    async function refreshToolsMcp() {
+      const r = await api('/v1/studio/tools/state');
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function registerMcp() {
+      const id = $('mcpId').value.trim() || 'civic_mcp';
+      const url = $('mcpUrl').value.trim() || 'http://localhost:9000/mcp';
+      await api('/v1/studio/tools/mcp', 'POST', { server_id: id, name: id, url, approval_policy: 'require_approval' });
+      refreshToolsMcp(); loadDomainEditor();
+    }
+    async function transferSubagent() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-agent`, 'POST', { target_agent_id: $('subagentSel').value, reason: 'studio_ui_transfer' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function transferHuman() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-human`, 'POST', { target_queue: 'civic_escalation_desk', whisper_summary: 'Warm handoff from Studio UI' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runAudit65() {
+      const r = await api('/v1/studio/ops/audit-65');
+      $('probesOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+
+    refreshHealth(); refreshOps();
+    }
+    async function refreshOps() {
+      const r = await api('/v1/studio/ops/state');
+      if (!r.ok) return;
+      const rows = (r.data.cases || []).map(c => `<tr>
+        <td><code>${c.case_id}</code></td>
+        <td><span class="pill ${c.status === 'VERIFIED' ? 'ok' : c.status === 'CHANNEL_OPENED' ? 'warn' : ''}">${c.status}</span></td>
+        <td>v${c.draft_revision} (${c.confirmation_count}/2)</td>
+        <td>${(c.slots || {}).target_agency || '--'}</td>
+        <td>${c.cluster_id || '--'}</td>
+        <td>${c.handoff_package ? String(c.handoff_package.submitted) : '--'}</td>
+      </tr>`).join('');
+      $('casesTableBody').innerHTML = rows || '<tr><td colspan="6" style="color:var(--muted);">No cases sealed yet. Complete a grievance in Workspace 1.</td></tr>';
+      $('outboxRaw').textContent = JSON.stringify({ outbox: r.data.outbox, audits: r.data.audits.slice(0, 8) }, null, 2);
+    }
+
+    async function refreshHealth() {
+      const r = await api('/health');
+      if (r.ok) {
+        $('tierBadge').textContent = r.data.runtime_tier;
+        $('vocabBadge').textContent = 'Vocab v' + (r.data.vocab_version || '1.0.0');
+      }
+    }
+
+    
+    let allConfigDomains = {};
+    async function loadDomainEditor() {
+      const r = await api('/v1/studio/config/domains');
+      if (!r.ok) return;
+      allConfigDomains = r.data.domains || {};
+      const dom = $('cfgDomainSel').value;
+      $('cfgDomainJson').value = JSON.stringify(allConfigDomains[dom] || {}, null, 2);
+      const rows = (r.data.recent_revisions || []).map(rv => `<tr>
+        <td><code>${rv.rev_id}</code></td><td>${rv.domain}</td>
+        <td>${(rv.changed_keys || []).slice(0,3).join(', ')}</td><td>${rv.reason}</td>
+        <td><button class="btn" onclick="restoreRevision('${rv.rev_id}')">Restore</button></td>
+      </tr>`).join('');
+      $('revTableBody').innerHTML = rows;
+    }
+    async function saveDomainConfig() {
+      const dom = $('cfgDomainSel').value;
+      try {
+        const parsed = JSON.parse($('cfgDomainJson').value);
+        const r = await api(`/v1/studio/config/${dom}`, 'PUT', { config: parsed, reason: $('cfgChangeReason').value.trim() || 'ui_no_code_edit' });
+        $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+        loadDomainEditor();
+      } catch (e) { $('cfgOut').textContent = 'Invalid JSON: ' + e.message; }
+    }
+    async function restoreRevision(revId) {
+      const r = await api(`/v1/studio/config/restore/${revId}`, 'POST', {});
+      $('cfgOut').textContent = JSON.stringify(r.data, null, 2);
+      loadDomainEditor(); loadAgentConfig();
+    }
+    async function refreshToolsMcp() {
+      const r = await api('/v1/studio/tools/state');
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function registerMcp() {
+      const id = $('mcpId').value.trim() || 'civic_mcp';
+      const url = $('mcpUrl').value.trim() || 'http://localhost:9000/mcp';
+      await api('/v1/studio/tools/mcp', 'POST', { server_id: id, name: id, url, approval_policy: 'require_approval' });
+      refreshToolsMcp(); loadDomainEditor();
+    }
+    async function transferSubagent() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-agent`, 'POST', { target_agent_id: $('subagentSel').value, reason: 'studio_ui_transfer' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function transferHuman() {
+      const r = await api(`/v1/studio/sessions/${encodeURIComponent(sid())}/transfer-human`, 'POST', { target_queue: 'civic_escalation_desk', whisper_summary: 'Warm handoff from Studio UI' });
+      $('toolsMcpOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+    async function runAudit65() {
+      const r = await api('/v1/studio/ops/audit-65');
+      $('probesOut').textContent = JSON.stringify(r.data, null, 2);
+    }
+
+    refreshHealth();
+    connectWS();
+  </script>
+</body>
+</html>

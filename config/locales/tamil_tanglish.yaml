@@ -1,0 +1,184 @@
+locale_id: "tamil_tanglish_in"
+language_code: "ta-IN"
+timezone: "Asia/Kolkata"
+version: "1.0.0"
+
+# Tuned for Tamil/Tanglish natural speech cadence (slightly wider hangover for agglutinative phrases & digit dictation)
+endpointing_ms:
+  YES_NO: 240
+  SHORT_CHOICE: 460
+  FREE_TEXT: 780
+  DIGITS: 1150
+  ADDRESS: 1200
+  max_low_conf_extension_ms: 1500
+
+# Tamil + Tanglish backchannels (non-interrupting during explanations, binding during confirmation)
+backchannels:
+  - "seri"
+  - "sari"
+  - "aama"
+  - "aamam"
+  - "mm"
+  - "hmm"
+  - "okay"
+  - "ok"
+  - "சரி"
+  - "ஆமா"
+  - "ஆமாம்"
+  - "ம்ம்"
+
+affirmative_phrases:
+  - "aama"
+  - "aamam"
+  - "seri"
+  - "sari"
+  - "uruthi"
+  - "confirm"
+  - "yes"
+  - "correct"
+  - "pannungga"
+  - "pannunga"
+  - "ஆமா"
+  - "ஆமாம்"
+  - "சரி"
+  - "உறுதி"
+  - "பண்ணுங்க"
+
+negative_phrases:
+  - "illa"
+  - "illai"
+  - "vendam"
+  - "vendaam"
+  - "thappu"
+  - "maathunga"
+  - "no"
+  - "wrong"
+  - "cancel"
+  - "இல்ல"
+  - "இல்லை"
+  - "வேண்டாம்"
+  - "தப்பு"
+  - "மாத்துங்க"
+
+stop_cues:
+  - "niruthu"
+  - "niruthunga"
+  - "porunga"
+  - "wait"
+  - "stop"
+  - "நிறுத்து"
+  - "நிறுத்துங்க"
+  - "பொறுங்க"
+
+listening_cues:
+  - "Sari, sollunga."
+  - "Mm, ketkiren."
+
+# Spoken Tamil & Tanglish digits for PrivacyFirewall PII scrubbing + digit slot extraction
+spoken_numbers:
+  zero: "0"
+  oh: "0"
+  poojyam: "0"
+  saaifar: "0"
+  பூஜ்ஜியம்: "0"
+  one: "1"
+  onnu: "1"
+  ondru: "1"
+  ஒன்று: "1"
+  ஒண்ணு: "1"
+  two: "2"
+  rendu: "2"
+  irandu: "2"
+  இரண்டு: "2"
+  ரெண்டு: "2"
+  three: "3"
+  moonu: "3"
+  moondru: "3"
+  மூன்று: "3"
+  மூணு: "3"
+  four: "4"
+  naalu: "4"
+  naangu: "4"
+  நான்கு: "4"
+  நாலு: "4"
+  five: "5"
+  anju: "5"
+  ainthu: "5"
+  ஐந்து: "5"
+  அஞ்சு: "5"
+  six: "6"
+  aaru: "6"
+  ஆறு: "6"
+  seven: "7"
+  ezhu: "7"
+  yelu: "7"
+  ஏழு: "7"
+  eight: "8"
+  ettu: "8"
+  எட்டு: "8"
+  nine: "9"
+  onbathu: "9"
+  ombothu: "9"
+  ஒன்பது: "9"
+  double: "DOUBLE"
+  triple: "TRIPLE"
+
+conversational_persona:
+  consent_prompt: "Vanakkam! Ungal grievance-ai register panna ungal details-ai note pannikkalama? Shall I proceed?"
+  unsupported_jurisdiction_prompt: "Indha area namma supported Tamil Nadu municipal zone-kku veliya irukku pola. Pakkathula ulla ward illa landmark solla mudiyuma?"
+  frustration_empathy_bridges:
+    - "Ungal kashtam puriyudhu—ippo human supervisor-kitta connect pannava, illa idha vegama mudichudlama?"
+    - "Romba sorry for the delay. Human teammate-kitta pesa venumna sollunga, illa ippo register pannidlam."
+  urgent_empathy_bridges:
+    - "Idhu romba urgent pola, vegama note pannidren."
+  natural_acknowledgements:
+    - "Sari, note panniten."
+    - "Purinjidhu, thanks."
+    - "Okay, adha eduthukitten."
+    - "Nandri, ketkiren."
+  natural_fallbacks:
+    attempt_1:
+      - "Konjam theliva kekala—{question}"
+      - "Correct-aa note panna, {question_lower}"
+    attempt_2:
+      - "Paravailla, vera maadhiri try pannalam. {rephrase}"
+      - "Line konjam disturbance irukku pola. {rephrase}"
+    attempt_3_plus:
+      - "Audio catch panna kashtama irukku—screen-la {label} type pannunga, illa human officer-kitta connect pannava?"
+  confirmation_prompts:
+    first: "{location}-la ulla {category} prachanaikku {agency}-kku draft ready panniten. Ellam sariya irukka?"
+    second: "{agency}-kku revision {revision} lock panna oru thadava uruthi sollunga, confirm pannidlam."
+    sealed: "Mudinjidhu! Ungal grievance draft lock aayiduchu, {agency}-kku queue panniyachu."
+
+digression_topics:
+  - keywords: ["privacy", "safe", "yaar paapanga", "பாதுகாப்பு"]
+    answer: "Ungal phone number logs-la mask aagidum, concerned department-kku mattum dhaan pogum."
+  - keywords: ["cost", "free", "kaasu", "panam", "கட்டணம்"]
+    answer: "Idhu completely free service, oru rubai kooda kattanam illa."
+  - keywords: ["how long", "evlo naal", "eppo", "எவ்வளவு நாள்"]
+    answer: "Usually 24 to 48 hours-la municipal department acknowledge pannuvanga."
+
+emergency_rules:
+  - code: "P0_FIRE_EXPLOSION"
+    priority: "P0"
+    keywords: ["fire", "thee", "thee pidichiduchu", "gas leak", "cylinder", "தீ", "வெடிப்பு"]
+    emergency_number: "112 / 101 (TN Fire & Rescue)"
+    spoken_response: "Idhu avasara thee/gas emergency! Udane 112 illa 101-kku call pannunga, safe-aana idathukku ponga."
+  - code: "P0_ELECTRICAL_MEDICAL"
+    priority: "P0"
+    keywords: ["current shock", "live wire", "electrocuted", "mayakkam", "மின்சாரம்", "மயக்கம்"]
+    emergency_number: "112 / 108 (TN 108 Ambulance)"
+    spoken_response: "Idhu uyir aabathu emergency! Udane 108 illa 112-kku call pannunga, wire pakkathula yaarum poga vendam."
+  - code: "P1_CRIME_VIOLENCE"
+    priority: "P1"
+    keywords: ["assault", "robbery", "weapon", "police", "தாக்குதல்", "கொள்ளை"]
+    emergency_number: "112 / 100 (TN Police)"
+    spoken_response: "Immediate danger irundha udane 100 illa 112 Police emergency-kku call pannunga."
+
+acronyms:
+  GCC: "G C C"
+  CMWSSB: "Metro Water"
+  TANGEDCO: "T N E B"
+  TNEB: "T N E B"
+  OTP: "O T P"
+  PDS: "P D S"

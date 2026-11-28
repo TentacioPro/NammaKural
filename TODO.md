@@ -12,7 +12,7 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Build React + Vite + TypeScript SPA (`frontend/`: `/`, `/debug`, `/traces`, `/telemetry`), Vercel ASGI (`api/index.py`, `vercel.json` `bom1`), Redis/TTL `SessionStore`, `RapidFuzz` landmark ranking, Sarvam `saaras:v4`/`bulbul:v2` adapters & GCC PGRS dry-run packet (`backend/portal_bridge.py`) (`pytest 83 passed`, `eval_gate 31/31`, `impeccable []`)~~ (2026-11-27, antigravity)
 - [ ] Verify end-to-end live mic STT (Tamil/Tanglish WebSpeech + `/api/stt`), natural back-and-forth turns, and barge-in with human voice in Chromium/Edge
 - [ ] Start Docker Desktop and run fresh-clone smoke check `docker compose up --build` (FastAPI `8000` + `coturn` `3478`)
-- [~] Build 4-section PDF Pitch Deck (drafted as a Slides artifact; fill placeholders, then export the PDF) (`Problem+Solution`, `Who/How Many`, `Dependencies/Fallback`, `Launch Plan`) via `open-design` / HTML->PDF
+- [~] Build 4-section PDF Pitch Deck (drafted as a Slides artifact, https://claude.ai/artifact/EA2gjg48xV4twpCKXYmV96, source in `docs/round2/deck/`; fill placeholders, then export the PDF) (`Problem+Solution`, `Who/How Many`, `Dependencies/Fallback`, `Launch Plan`) via `open-design` / HTML->PDF
 - [ ] Record <=3 minute unlisted/public YouTube demo video (live Tanglish/Tamil voice call -> Ward lookup -> Dual-Confirm HITL -> Portal card)
 - [ ] Final single submission on Scaler Round 2 portal (GitHub + YouTube + PDF + optional live link) before `30 Nov 23:59`
 
@@ -26,7 +26,7 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~`007-universal-a11y-civic-ui`: Overhaul `index.html` + `DESIGN.md` to WCAG 2.2 AA+ high-contrast palette, `140x140px` tactile orb, `56px` 3-button dock, Engine Mode Pill, and collapsed `<640px` drawer per [`specs/007-universal-a11y-civic-ui/SPEC.md`](specs/007-universal-a11y-civic-ui/SPEC.md)~~ (2026-11-27, codex+antigravity)
 - [x] ~~`008-tdd-eval-gate-and-analytics`: Add `analytics/golden_cases.jsonl`, `eval_gate.py`, `analyze_logs.py`, and `tests/test_a11y_playwright.py` per [`specs/008-tdd-eval-gate-and-analytics/SPEC.md`](specs/008-tdd-eval-gate-and-analytics/SPEC.md)~~ (2026-11-27, codex+antigravity)
 
-## Objective: v2 rebuild on Open-Voice-Drafter (`ovd/v2-base`; detail in [handoff](docs/handoff/2026-11-29-v2-rebuild-session.md))
+## Objective: v2 rebuild on Open-Voice-Drafter (`ovd/v2-base`; detail in [v2 handoff](docs/handoff/2026-11-29-v2-rebuild-session.md) and [live-testing handoff](docs/handoff/2026-11-29-live-testing-session.md))
 - [x] ~~Audit the 65-concept tree map, the Kimi stack and OVD builds 1–3; write the build kit, context bundle and iteration 4 prompt~~ (2026-11-29, claude)
 - [x] ~~Design "Theru": citizen app 01–08 approved; operator studio 09–24 proposed~~ (2026-11-29, claude)
 - [x] ~~Review build 4 (`open-voice-drafter (4).zip`) against D1–D9, write the build 4 review, the next iteration prompt, and rebuild the bundle~~ (2026-11-29, claude)
@@ -34,10 +34,10 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Map live findings to concepts; add acceptance criteria for C66–C79 and 17 "Live:" criteria to `docs/build/CONCEPTS.json`~~ (2026-11-29, claude)
 - [x] ~~Owner: speak calls 7–10 (correction, interruption, no headphones with noise, English plus phone digits) in `/tester`; traced as L39–L46~~ (2026-11-29, owner+claude)
 - [x] ~~Rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L46 and the 90% gold live acceptance; add 20 live golden cases, the harness and the live trace to the bundle~~ (2026-11-29, claude)
-- [ ] Review build 5: desk review, then rerun the 10 live scenarios in the harness against the 90% gold bar (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch), add the live trace to the bundle and rebuild the zip
+- [x] ~~Rename the agent bundle to `handoff/nammakural-v3-agent-context.zip`; save deck source (`docs/round2/deck/`), harness tools and this session's handoff~~ (2026-11-29, claude)
+- [ ] **Now (while the agent builds build 5):** validate the operator console, studio 09–24. Get the owner's tweaks; run motion, deslop, keyboard and screen reader, narrow-pane and content-realism passes; add the live-testing inputs (per-turn waterfall, WAV playback with promote-to-golden, STT-seconds and talk-time cost, real adapter swap, pace controls); gate on impeccable `[]` + Playwright 0 errors/overflow; approve, flip the bundle labels, rebuild the zip. Plan: `docs/handoff/2026-11-29-live-testing-session.md` section 7
+- [ ] Review build 5: desk review, then rerun the 10 live scenarios in the harness against the 90% gold bar (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch); write the build 5 review and live trace (evidence under `evidence/live-calls/<date>-build5/`), then the next prompt
 - [ ] Add the missing coverage: more speakers (a woman, an older person, a rural accent), two issues in one call, out-of-scope requests, consent withdrawal, repeat within 24 h, long silence, network drop, two calls at once, phone line
-- [ ] After build 5: revamp the operator console (studio 09–24) and make it ready before build 6
-- [ ] Review build 5 against E1–E10 in `docs/audit/open-voice-drafter-build4-review.md`
-- [ ] Run studio validation passes (motion audit, deslop self-audit, keyboard and screen reader, narrow-pane rail) and apply owner tweaks, then approve and rebuild the bundle
+- [ ] After build 5: turn the validated operator console into code, ready before build 6
 - [ ] Import builds 2–4 into `ovd/v2-base` as commits, if the owner wants the history
 - [x] ~~Commit and push this session's docs, mockup and bundle zip on `voice/grievance-e2e-flow-v1`~~ (2026-11-29, claude)

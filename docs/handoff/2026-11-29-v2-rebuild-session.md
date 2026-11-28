@@ -3,6 +3,8 @@
 This file holds everything needed to continue in a new session without the old conversation. The short versions live in `CONTEXT.md ## Now`, `TODO.md` and `LOG.md`; this is the detail.
 
 ## 1. Resume here
+> **Latest (29 Nov, end of day):** resume from `docs/handoff/2026-11-29-live-testing-session.md`. It supersedes the "Resume here" steps below. The agent is building build 5 from `handoff/nammakural-v3-agent-context.zip`; the operator console validation is the priority meanwhile.
+
 > **Update (29 Nov, later session):** build 4 has been reviewed (`docs/audit/open-voice-drafter-build4-review.md`, defects E1–E10), and `PROMPT_ITERATION_5.md` is in the rebuilt bundle. Next, review build 5 against E1–E10 using section 6. The Round 2 deck is drafted as a Slides artifact (link in `CONTEXT.md`).
 >
 > **Update (29 Nov, live testing):** Build 4 was run with real Sarvam audio through `docs/build/live_harness/` (`run_live.py` + `/tester`). The owner made 10 calls (76 turns; 0 of 10 fully correct); the 46 live findings (L1–L46), the latency waterfall, test coverage gaps and the finding-to-concept map are in `docs/audit/open-voice-drafter-build4-live-trace.md`. `docs/build/CONCEPTS.json` gained criteria for C66–C79 and 17 "Live:" criteria. **Resume:** rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L46 with the 90% gold live acceptance in the trace doc, add the live trace to `make_agent_bundle.py`, and rebuild the zip. After build 5: revamp the operator console before build 6.

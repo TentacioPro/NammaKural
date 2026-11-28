@@ -32,8 +32,8 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Review build 4 (`open-voice-drafter (4).zip`) against D1–D9, write the build 4 review, the next iteration prompt, and rebuild the bundle~~ (2026-11-29, claude)
 - [x] ~~Live-test build 4 with real Sarvam audio: launcher, tracer and Theru call tester (`docs/build/live_harness/`); 6 owner calls traced; findings L1–L38 in `docs/audit/open-voice-drafter-build4-live-trace.md`~~ (2026-11-29, claude)
 - [x] ~~Map live findings to concepts; add acceptance criteria for C66–C79 and 17 "Live:" criteria to `docs/build/CONCEPTS.json`~~ (2026-11-29, claude)
-- [~] Owner: speak calls 7–10 (correction, interruption, no headphones with noise, English plus phone digits) in `/tester`
-- [ ] Trace calls 7–10, then rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L38 (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch), add the live trace to the bundle and rebuild the zip
+- [x] ~~Owner: speak calls 7–10 (correction, interruption, no headphones with noise, English plus phone digits) in `/tester`; traced as L39–L46~~ (2026-11-29, owner+claude)
+- [ ] Rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L46 and the 90% gold live acceptance (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch), add the live trace to the bundle and rebuild the zip
 - [ ] Add the missing coverage: more speakers (a woman, an older person, a rural accent), two issues in one call, out-of-scope requests, consent withdrawal, repeat within 24 h, long silence, network drop, two calls at once, phone line
 - [ ] After build 5: revamp the operator console (studio 09–24) and make it ready before build 6
 - [ ] Review build 5 against E1–E10 in `docs/audit/open-voice-drafter-build4-review.md`

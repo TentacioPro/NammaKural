@@ -45,8 +45,17 @@ for sid, rs in by.items():
                        chars=len(cur["text"]), stream_ms=r["total_ms"])
             turns.append(cur)
             cur = {}
-        elif k == "client" and r.get("event") == "playback_start" and turns and turns[-1]["sid"] == sid and "heard" not in turns[-1]:
-            turns[-1]["heard"] = round((r["client_t"] - turns[-1]["eot"]) * 1000)
+            turns[-1]["first_t"] = first_t
+
+# match each browser playback_start to the turn whose first audio chunk it follows (within 3 s)
+starts = defaultdict(list)
+for r in recs:
+    if r["kind"] == "client" and r.get("event") == "playback_start" and r.get("session"):
+        starts[r["session"]].append(r["client_t"])
+for t in turns:
+    cand = [c for c in starts.get(t["sid"], []) if t["first_t"] - 0.05 <= c <= t["first_t"] + 3.0]
+    if cand:
+        t["heard"] = round((min(cand) - t["eot"]) * 1000)
 
 print(f"turns with full waterfall: {len(turns)}  (calls: {len(by)})\n")
 print("STAGE (ms)                     median    p90    max")

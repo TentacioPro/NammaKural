@@ -168,6 +168,41 @@ The end-of-turn decision adds 250–770 ms of waiting for silence before this cl
 - Reading the after-call hand-off package back to the citizen.
 - Confirming by tapping a popup plus one spoken "உறுதி".
 
+### From calls 07–10 (correction, interruption, no headphones with noise, English plus digits)
+- **L39, place names in Tamil script aren't recognised.** "வேலச்சேரி சாக்கடை overflow" was asked "where is it?", with no Velachery choice between wards. The Latin "Velachery saakkadai overflow" does trigger it (golden case). C23 requires both scripts to resolve the same way.
+- **L40, a long description is cut off mid-sentence.** A 19.7 s description ended at "…இப்போ" when the end-of-turn fired on a 641 ms pause (after a "listening" cue). The rest ("பார்த்தா அங்க கடை எதுவும் இல்ல…") arrived as a new turn and was ignored. Long free-text needs a longer hangover and semantic completion (C9, C11).
+- **L41, an issue made up from one word.** The caller only described the place ("…bridge-க்கு கீழ உள்ள road…") and never named a problem, yet the agent filed `road_damage` (a pothole) and read it back. Category needs a stated problem, not a noun in the place description (C27, C23).
+- **L42, the same read-back 8 times, and the stop cue ignored.** In call-08 the caller said "இல்ல இல்ல", "நிறுத்துங்க" ×3 and "Place தப்பு" ×4; every reply was the identical read-back, and the call ended unsealed. "நிறுத்துங்க" as a final transcript does nothing: stop cues are checked only on partial text in SPEAKING (C15). There's no repair path (L25) and no loop breaker (C31).
+- **L43, speech-to-text often switches script.** Gujarati "હા.", "ગુરુજી.", "એ sorry" and Devanagari "चालेल." came back: 5 of 76 transcripts, in a Tamil call. The language must be pinned (`ta-IN`, or codemix with Tamil and English only), and transcripts in other scripts rejected (C75, C22).
+- **L44, an English caller gets Tamil replies, and English place names are misheard.** "There is a big pothole near Adyar signal" became "big pot on there, Adasik", then "big portal near Adaya signal", and was correct only on the third try. "ADAS signal" didn't match Adyar. All replies stayed in Tamil (C45, mirroring the caller's language).
+- **L45, a noisy call without headphones never started.** Call-09 had 6 turns and no complaint: "Hello, கேக்குதுங்களா?" got "couldn't hear", then the same "type the category or shall I connect a human?" 4 times. The offered human transfer can't be accepted by voice. STT was slower in noise (760–1,145 ms). **Harness share:** in no-headphones mode the tester sends silence while the agent talks, so words said over the agent are lost, and each new reply cut the previous one. Retest with a proper echo-cancelled full-duplex client before judging the build alone on this.
+- **L46, two questions in one 20 s reply.** The phone read-back ("98412 34567 — சரியா?") was glued to the full complaint read-back ("…சரியா?"). Ask one thing per turn. The good part: Saaras returned spoken Tamil digits as "9841234567", and the read-back grouped them.
+- **E6 confirmed live.** `session_turns.agent_display_text` stores "உங்கள் தொலைபேசி எண் 98412 34567" in clear; the caller column is redacted (the test number from the script was used, not a real one).
+- **L32 again:** 5 of 9 stored cases have a correction or location sentence as `issue_description` ("இல்ல, Vijayanagar bus stand கிட்ட.", "It is near Adyar signal.").
+- **L34 again:** 8 of 8 outbox rows `PENDING`, 0 attempts. Audit log: only consent (12) and safety (1).
+- **Interruption works when the client handles it.** Voice interruption in the tester fired 6 times (calls 07 and 10) and cut 4.1–8.2 s of remaining agent audio each time, which shows how much the agent over-talks (L30).
+- **Pace preference:** during calls 07–08 the owner raised read-back pace to 1.4× before settling at 1.1×. Even 1.1× felt slow for read-backs; shorter text matters more than speed.
+
+### All 10 calls: outcome
+| Measure | Result |
+|---|---|
+| Calls sealed | 7 of 10 (not sealed: 06 died after a P0 barge-in, 08 read-back loop, 09 noise) |
+| **Calls that produced a fully correct complaint** (right issue, the caller's own place words, right office, issue text = complaint) | **0 of 10** |
+| Calls with Tamil-only speech | 0 of 10 (office names in English every time) |
+| Calls the agent ended properly | 0 of 10 by the build (2 by the harness goodbye) |
+| Voice cases dispatched | 0 of 8 |
+| End of speech → you hear it (browser-measured, 33 turns) | median 1,327 ms, p90 1,698, max 2,279 |
+| End of speech → first audio sent (server, 76 turns) | median 1,295 ms, p90 1,588, max 2,278 |
+| STT / TTS first chunk | 638 / 632 ms median; STT p90 854 (noisy call up to 1,145) |
+
+**What "90% gold" should mean for build 5** (proposed acceptance for the next live run, same 10 scenarios):
+- ≥9 of 10 calls produce a fully correct complaint and end with a goodbye.
+- 0 English words in Tamil speech.
+- 0 made-up streets.
+- Browser-measured median ≤1,200 ms.
+- Voice interruption works on every reply.
+- Every sealed case is dispatched or handed off honestly.
+
 ### Harness changes for calls 7+ (marked, not build fixes)
 - Pace is adjustable live (`/harness/pace`). Default for the next calls: read-back 0.95, normal 1.1.
 - The speech-to-text buffer is capped at the most recent 28 s, so L18 doesn't end calls.
@@ -184,3 +219,7 @@ The end-of-turn decision adds 250–770 ms of waiting for silence before this cl
 | call-04 | Coimbatore, Kongu | Sewage filed as drinking water and sent to CMWSSB (L22); made-up street (L23); "ஆமாங்க" not recognised (L21) |
 | call-05 | Tirunelveli | Raw sentence stored as the address, then Palayamkottai lost (L24); CMWSSB (L22); "too slow" (L19); Gujarati-script transcript (L27) |
 | call-06 | P0 live wire | Hazard caught in 1.1 s ✔; 21.9 s message (L19); barge-in committed, then the over-30 s speech-to-text request killed the call (L18) |
+| call-07 | Correction mid-call | Tamil-script "வேலச்சேரி" not matched (L39); correction → Ward 178 ✔; channel without a config; issue text = the correction (L32); sealed by "சரி" + "உறுதி"; harness goodbye ✔ |
+| call-08 | Interruption | Long description cut off (L40); made-up pothole (L41); identical read-back 8×, "நிறுத்துங்க" ignored (L42); not sealed |
+| call-09 | No headphones, noise | Never started: generic "couldn't hear" ×5, human offer can't be accepted (L45); Gujarati "હા." (L43). Partly harness |
+| call-10 | English + digits | English misheard twice (L44); garbled place stored raw (L24); Adyar ✔; phone grouped ✔ but stored in clear (E6); two questions in one turn (L46); Devanagari/Gujarati transcripts (L43); harness goodbye ✔ |

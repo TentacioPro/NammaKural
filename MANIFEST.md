@@ -1,0 +1,22 @@
+# Context manifest
+
+- `reference\nammakural\sarvam_realtime.py  <-  backend/sarvam_realtime.py`
+- `reference\nammakural\stt_endpoint.py  <-  backend/main.py :: transcribe_audio_clip`
+- `reference\nammakural\tts_service.py  <-  backend/tts_service.py`
+- `reference\nammakural\bilingual_reply.py  <-  backend/agent_workflow.py :: split_tts_clauses, _parse_bilingual_json, speech_fields, _tamil_prompt, _PUBLIC_STREETLIGHT, _PROBLEM_DAYS, _CORRECTION, _RESUME_REQUEST, _END_CALL`
+- `reference\nammakural\nlu_patterns.py  <-  backend/nlu.py :: _BACKCHANNEL_SET, _INTERRUPT_RE, _EMERGENCY_ROUTES, life_safety_helpline, classify_semantic_vad, _ISSUE_PATTERNS, _ROAD_DEFECT, _VICINITY, _PLACE_WORD`
+- `reference/nammakural/state_pack_tn.json  <-  state_packs/tn.json`
+- `reference/nammakural/golden_cases.jsonl  <-  analytics/golden_cases.jsonl`
+- `reference/nammakural/GAP_MAP.md  <-  docs/architecture/END_TO_END_GRIEVANCE_FLOW_GAP_MAP.md`
+- `reference/audits/voice-gap-assessment.html  <-  docs/audit/voice-gap-assessment.html`
+- `reference/audits/kimi-agent-stack-eval.md  <-  docs/audit/kimi-agent-stack-eval.md`
+- `reference/audits/open-voice-drafter-eval.md  <-  docs/audit/open-voice-drafter-eval.md`
+- `data/civic/tn_public_catalog.json  <-  data/civic/tn_public_catalog.json`
+- `data/civic/tn_esevai_service_index.json  <-  data/civic/tn_esevai_service_index.json`
+- `design/DESIGN.md  <-  DESIGN.md`
+- `design/nammakural-demo.html  <-  frontend/mockups/nammakural-demo.html`
+- `concepts/CONCEPTS.json  <-  docs/build/CONCEPTS.json`
+- `AGENTS.md  <-  AGENTS.md`
+- `build/AGENT_BUILD_PROMPT.md  <-  docs/build/AGENT_BUILD_PROMPT.md`
+- `build/OVD_BUILD_PROMPT.md  <-  docs/build/OVD_BUILD_PROMPT.md`
+- `reference/kimi/tamil_numbers_dates.py  <-  Kimi nammakural-agent/backend/nlu.py`

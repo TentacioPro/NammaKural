@@ -17,3 +17,8 @@ logs/
 .DS_Store
 Thumbs.db
 scratch/
+
+# live call harness: private audio, traces and extracted builds
+docs/build/live_harness/live/
+docs/build/live_harness/run4/
+docs/build/live_harness/__pycache__/

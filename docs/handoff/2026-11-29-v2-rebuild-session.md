@@ -4,6 +4,8 @@ This file holds everything needed to continue in a new session without the old c
 
 ## 1. Resume here
 > **Update (29 Nov, later session):** build 4 has been reviewed (`docs/audit/open-voice-drafter-build4-review.md`, defects E1–E10), and `PROMPT_ITERATION_5.md` is in the rebuilt bundle. Next, review build 5 against E1–E10 using section 6. The Round 2 deck is drafted as a Slides artifact (link in `CONTEXT.md`).
+>
+> **Update (29 Nov, live testing):** Build 4 was run with real Sarvam audio through `docs/build/live_harness/` (`run_live.py` + `/tester`). The owner made 6 calls; the 38 live findings (L1–L38), the latency waterfall, test coverage gaps and the finding-to-concept map are in `docs/audit/open-voice-drafter-build4-live-trace.md`. `docs/build/CONCEPTS.json` gained criteria for C66–C79 and 17 "Live:" criteria. **Resume:** trace the owner's calls 7–10, then rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L38, add the live trace to `make_agent_bundle.py`, and rebuild the zip. After build 5: revamp the operator console before build 6.
 
 1. Read `CONTEXT.md ## Now`, then this file's sections 3 (state), 7 (open work) and 6 (how reviews are done).
 2. **Waiting on:** the coding agent's **build 4** zip. It was given the rebuilt bundle `handoff/nammakural-v2-agent-context.zip` and `PROMPT_ITERATION_4.md`. When the owner hands over `open-voice-drafter (4).zip`, review it with the procedure in section 6, against the D1–D9 list in `docs/audit/open-voice-drafter-build3-review.md`.
@@ -158,3 +160,12 @@ Ask the owner for their specific tweaks before starting.
 - **Mockup preview:** a local server on `127.0.0.1:8790` served the mockup during the session; it ends with the session. Restart it with `python -m http.server 8790 --bind 127.0.0.1` from `frontend/mockups`.
 - **Sources:** the owner's tree-map HTML is `C:\Users\Abishek\Downloads\nammakural_voice_engineering_tree_map_codebase_gap_auditor.html` (65 concepts as `DEFAULT_CONCEPTS`). The Kimi zip is `D:\GAMEZZZ\Kimi_Agent_Open-source Agent Stack.zip`.
 - **Privacy:** no secrets in any bundle. The only 10-digit numbers are official department helplines from the TN catalog.
+
+## 10. Live testing a build (added 29 Nov)
+1. Extract the build zip outside the repo; make a venv; install `requirements.txt`; run `npm install && npm run build` in `frontend/`.
+2. Set `OVD_BUILD_DIR` (the extracted build) and `LIVE_OUT_DIR` (private scratch), then run `python -I docs/build/live_harness/run_live.py`. It loads `SARVAM_API_KEY` from `.env` without printing it.
+3. Run `smoke_ws.py` to check the loop with synthetic Tamil audio; the reply audio should measure as speech, not static.
+4. The owner calls through `http://127.0.0.1:8795/tester` (Chrome, headphones), following the scenario list in the tester.
+5. Run `analyze_trace.py` (per call) and `latency.py` (waterfall), then query `LIVE_OUT_DIR/live.db` for cases, outbox, audit and PII.
+6. Add the findings to the build's live-trace doc, map each to a concept, and add a "Live:" criterion where none covers it.
+7. Delete `LIVE_OUT_DIR` (private audio) and the extracted build when done.

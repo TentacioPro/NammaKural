@@ -137,7 +137,8 @@
    "acceptance": [
     "Verify server sends an immediate flush/cancel control signal on TurnCoordinator epoch increment",
     "Confirm browser AudioContext / HTMLAudioElement stops current playback and drops queued chunks",
-    "Measure time from barge-in detection to actual audible silence on mobile Chrome"
+    "Measure time from barge-in detection to actual audible silence on mobile Chrome",
+    "Live: speaking over the agent stops playback within 300 ms on normal replies, not only on the P0 path (L17)"
    ],
    "failure_modes": [
     "Server cancels TTS generation, but 500–800ms of audio already in the browser buffer keeps talking over the citizen.",
@@ -155,7 +156,8 @@
    "acceptance": [
     "Verify endpoint_window_ms() is wired to live workflow slot transitions (YES_NO, SHORT_CHOICE, FREE_TEXT, DIGITS, ADDRESS)",
     "Confirm silence timers reset accurately when caller resumes speaking within the window",
-    "Calibrate initial millisecond hypotheses against real Tamil/Tanglish WAV replay recordings"
+    "Calibrate initial millisecond hypotheses against real Tamil/Tanglish WAV replay recordings",
+    "Live: the end-of-turn hangover never drops below 600 ms for free text or addresses during a call (L4)"
    ],
    "failure_modes": [
     "Static 700ms VAD burns the entire sub-500ms TTFA budget before the LLM even starts.",
@@ -209,7 +211,8 @@
    "acceptance": [
     "Verify pause_for_possible_barge_in() pauses outbound audio without incrementing epoch yet",
     "Implement the actual 250–350ms async classification timer in the session orchestrator",
-    "Confirm smooth audio resume when the trigger turns out to be a cough, horn, or backchannel"
+    "Confirm smooth audio resume when the trigger turns out to be a cough, horn, or backchannel",
+    "Live: the server holds a SPEAKING state until the client reports playback finished (L5)"
    ],
    "failure_modes": [
     "Auto-rickshaw horn or cough wipes a half-spoken readback and forces the agent to restart from scratch.",
@@ -299,7 +302,8 @@
    "acceptance": [
     "Propagate session_id, turn_id, and epoch across every spawned asyncio.Task",
     "Cancel in-flight LLM and TTS tasks immediately on committed barge-in with clean CancelledError handling",
-    "Verify bounded outbound audio queue flushes cleanly with zero leaked chunks from prior epochs"
+    "Verify bounded outbound audio queue flushes cleanly with zero leaked chunks from prior epochs",
+    "Live: speech-to-text calls are non-blocking and each session has its own audio buffer (L6)"
    ],
    "failure_modes": [
     "Uncancelled TTS task keeps writing old-turn audio chunks into the queue after a barge-in.",
@@ -317,7 +321,8 @@
    "acceptance": [
     "Implement concrete StreamingASR adapter emitting Transcript with speech_end_monotonic_ns and emitted_monotonic_ns",
     "Verify Sarvam saaras:v4 codemix mode outputs Tamil script + English words cleanly (not translate mode)",
-    "Benchmark local streaming IndicConformer / SraVaani latency and WER on 8kHz + 16kHz Tamil clips"
+    "Benchmark local streaming IndicConformer / SraVaani latency and WER on 8kHz + 16kHz Tamil clips",
+    "Live: the audio sent to speech-to-text is the speech segment only, never more than 30 s (L3, L18)"
    ],
    "failure_modes": [
     "Batch REST upload adds 600–1200ms overhead after end-of-speech, making sub-500ms TTFA impossible.",
@@ -371,7 +376,8 @@
    "acceptance": [
     "Confirm repair lexicon is versioned external data, not hardcoded Python regex chains",
     "Verify explicit denylist prevents rewriting negation (\"இல்ல\"), consent (\"ஆமா\"), amounts, names, or IDs",
-    "Test every new repair entry against the frozen WAV replay suite for zero false-positive regressions"
+    "Test every new repair entry against the frozen WAV replay suite for zero false-positive regressions",
+    "Live: 'முறுதி' and 'முருதி' are repaired to 'உறுதி' for the seal (L20)"
    ],
    "failure_modes": [
     "Over-eager phonetic repair flips \"இல்ல\" (no) or mangles a citizen’s personal name into a landmark.",
@@ -389,7 +395,8 @@
    "acceptance": [
     "Verify frames below VAD speech threshold never enter final turn commit",
     "Gate low-confidence short hypotheses during high background noise floor",
-    "Test 30-second pure silence and street-noise WAV fixtures to confirm 0% hallucination-on-silence"
+    "Test 30-second pure silence and street-noise WAV fixtures to confirm 0% hallucination-on-silence",
+    "Live: trailing silence after a reply never triggers a speech-to-text request; near-silence hallucinations ('For the.') are rejected (L7, L27)"
    ],
    "failure_modes": [
     "Whisper/ASR hallucinates \"நன்றி\" or \"சப்ஸ்கிரைப் பண்ணுங்க\" during ceiling fan noise, advancing the FSM.",
@@ -425,7 +432,8 @@
    "acceptance": [
     "Test Tamil spoken digits (0–9, tens, hundreds, thousands) converting accurately to normalized digits",
     "Verify mixed Tamil+English phone numbers and street ordinals (\"மூணாவது தெரு\") parse cleanly",
-    "Confirm relative date phrases resolve strictly against Asia/Kolkata (IST) timezone"
+    "Confirm relative date phrases resolve strictly against Asia/Kolkata (IST) timezone",
+    "Live: '2 நாளா', '3 நாள் ஆச்சு' and 'நேற்றுலேருந்து' fill duration; phone digits never do (L26, E7)"
    ],
    "failure_modes": [
     "55+ citizen speaks phone number in pure Tamil words and the digit-only parser rejects it 3 times.",
@@ -461,7 +469,8 @@
    "acceptance": [
     "Verify next-state selection computes dynamically from missing/unverified required contract fields",
     "Confirm new departments or channels can be added via versioned config without rewriting FSM loops",
-    "Validate slot schema types and constraints deterministically in code"
+    "Validate slot schema types and constraints deterministically in code",
+    "Live: closing words after sealing end the call with a goodbye; there is an end-call action (L12)"
    ],
    "failure_modes": [
     "Rigid linear step 1->2->3 logic breaks whenever a citizen provides facts in a natural human order.",
@@ -497,7 +506,8 @@
    "acceptance": [
     "Define explicit dependency edges (location -> ward, agency, draft_revision, voice_confirm_count)",
     "Verify mid-call correction (\"இல்ல, அது மடிப்பாக்கம்\") resets confirmation count to 0 and recomputes route",
-    "Confirm unaffected independent slots (e.g., citizen name or phone) are preserved without re-asking"
+    "Confirm unaffected independent slots (e.g., citizen name or phone) are preserved without re-asking",
+    "Live: a protest about the read-back ('நான் Madurai-ன்னு சொல்லிக்கிட்டு இருக்கேன்', 'தப்பா பேசுறீங்க') starts a repair that asks which part is wrong (L25)"
    ],
    "failure_modes": [
     "Citizen fixes location at review stage, but draft still submits with old Ward 103 and stale confirmation.",
@@ -515,7 +525,8 @@
    "acceptance": [
     "Detect side-question intent without treating it as a failed slot fill or incrementing slot_attempts",
     "Answer concisely in spoken Kodunthamizh and append a natural bridge back to active_goal in the same turn",
-    "Cap digression depth (1-level stack) so multi-turn tangents gracefully return to the grievance plan"
+    "Cap digression depth (1-level stack) so multi-turn tangents gracefully return to the grievance plan",
+    "Live: greetings and mic checks ('Hello, கேக்குதா?') get a short answer, not a failed-complaint reply (L13)"
    ],
    "failure_modes": [
     "Side question about privacy is treated as an invalid landmark, causing \"புரியல, லேண்ட்மார்க் சொல்லுங்க\" loop.",
@@ -551,7 +562,8 @@
    "acceptance": [
     "Track slot_attempts[slot_name]; attempt 2 narrows/rephrases, attempt 3 offers typing/Clarity Popup/handoff",
     "Detect semantic repetition of consecutive agent replies (not just exact string equality)",
-    "Verify clean escalation path when noisy audio prevents voice capture of a street name"
+    "Verify clean escalation path when noisy audio prevents voice capture of a street name",
+    "Live: the same read-back is never spoken more than twice in a row (L25)"
    ],
    "failure_modes": [
     "Noisy street name fails ASR 5 times in a row and agent repeats the exact same prompt until caller hangs up.",
@@ -785,7 +797,8 @@
    "acceptance": [
     "Verify warm respectful \"நீங்க / -ங்க\" register across all responses without assuming caller gender",
     "Confirm stressed/urgent reports receive a brief empathetic acknowledgement before slot questions",
-    "Track last 2–3 openers in session state so consecutive turns never repeat \"சரிங்க...\""
+    "Track last 2–3 openers in session state so consecutive turns never repeat \"சரிங்க...\"",
+    "Live: read-backs are short (issue, place, since when, 'சரியா?') and under 8 s of audio (L14, L30)"
    ],
    "failure_modes": [
     "Starting every turn with \"சரிங்க, ...\" immediately betrays a scripted bot.",
@@ -857,7 +870,8 @@
    "acceptance": [
     "Implement concrete StreamingTTS adapter yielding AudioChunk with sequence and generated_monotonic_ns",
     "Flush first short clause (3–5 words) immediately, then stream natural comma/sentence boundaries",
-    "Verify closing/cancelling the async iterator mid-sentence stops synthesis immediately with zero leaked chunks"
+    "Verify closing/cancelling the async iterator mid-sentence stops synthesis immediately with zero leaked chunks",
+    "Live: the browser hears speech, not static: the TTS codec matches what the client decodes (L1); each reply is synthesised once (L2)"
    ],
    "failure_modes": [
     "Waiting for full-sentence synthesis before emitting byte 1 adds 400–900ms to TTFA.",
@@ -875,7 +889,8 @@
    "acceptance": [
     "Confirm StreamingTTS adapter actually honors the speaking_rate parameter on the chosen provider",
     "Group phone numbers (3-3-4) and OTPs (2-2-2) with deliberate comma pauses at 0.75x speed",
-    "Audibly verify 0.75x rate does not introduce vocal slurring or artifacts on the chosen Tamil voice"
+    "Audibly verify 0.75x rate does not introduce vocal slurring or artifacts on the chosen Tamil voice",
+    "Live: 0.75x pace is used only for digits (phone, OTP), never for whole read-backs or the P0 message (L19, L29)"
    ],
    "failure_modes": [
     "Fast 10-digit readback forces elderly citizens to ask for repeats 2–3 times.",
@@ -929,7 +944,8 @@
    "acceptance": [
     "Verify P0/P1 hazards interrupt from ANY workflow state (not just Turn 1 GREET)",
     "Confirm electrical hazards (\"live wire sparks\", \"ஷாக் அடிக்குது\") leave the normal GCC streetlight path immediately",
-    "Pair deterministic safety triggers with an async semantic hazard classifier for novel colloquial phrasing"
+    "Pair deterministic safety triggers with an async semantic hazard classifier for novel colloquial phrasing",
+    "Live: after the P0 instruction, the agent asks where the hazard is and the message is under 8 s (L28)"
    ],
    "failure_modes": [
     "Citizen starts a routine streetlight report and mentions a sparking live wire in Turn 3, trapped inside slot filling.",
@@ -1001,7 +1017,8 @@
    "acceptance": [
     "Confirm /api/hitl/seal binds approval to draft revision, location, and issue—invalidating prior confirm on any edit",
     "Require two distinct confirmation turns (\"உறுதி\" / \"confirm\") in voice-double mode",
-    "Validate optional photo/video uploads (<1 MB, MIME check, explicit consent) and bind them to the draft"
+    "Validate optional photo/video uploads (<1 MB, MIME check, explicit consent) and bind them to the draft",
+    "Live: 'சரி', 'aama' and other yes-words never count toward the seal; only the seal keywords do (E2, L11)"
    ],
    "failure_modes": [
     "Inspected photo in /api/attachment/inspect is never attached to the actual draft or handoff summary.",
@@ -1178,7 +1195,11 @@
    "priority": "P0",
    "title": "Post-call case pipeline",
    "summary": "Durable queue: sealed draft -> enrichment -> dedup -> routing -> submission -> receipt -> citizen notification, with retries and DLQ.",
-   "acceptance": [],
+   "acceptance": [
+    "A sealed case from /ws/voice (not only HTTP /turn) creates exactly one outbox row that is processed by a separate worker, with retries and a dead-letter queue",
+    "The case reaches the channel chosen for that case (its own channel_id), never a process-wide default channel",
+    "Citizen notification text states the true outcome: handoff ready, sent with receipt, or failed — never 'queued at the department' without a receipt"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1189,7 +1210,11 @@
    "priority": "P0",
    "title": "Statewide jurisdiction resolver",
    "summary": "GPS/landmark -> district -> local-body type -> ward -> department for all 38 districts, abstaining when unsure.",
-   "acceptance": [],
+   "acceptance": [
+    "Generic nouns (bus stand, market, temple, school) never resolve a jurisdiction; a district named in the utterance always outranks a fixture alias",
+    "The citizen's own place words are kept verbatim in location_address; a gazetteer street or ward is never appended unless the citizen said it",
+    "Outside fixture coverage, ward and zone stay empty (abstain) and the district-level body is used; a jurisdiction outside the resolved district counts as confidently wrong in the gate"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1200,7 +1225,11 @@
    "priority": "P0",
    "title": "Issue-to-department taxonomy",
    "summary": "Per local-body type, including hazard splits (streetlight vs electricity board, drain vs metro water).",
-   "acceptance": [],
+   "acceptance": [
+    "Sewage/drainage, drinking water, streetlight, garbage and road issues map to distinct categories in Tamil, Tanglish and dialect phrasing (e.g. 'சாக்கடை தண்ணி road-ல ஓடுது' is drainage, not water supply)",
+    "The department is chosen per local-body type and district: CMWSSB only inside Chennai; TWAD or the local body elsewhere",
+    "Each category has a Tamil spoken name and a formal petition name; agency names in tts_text are Tamil"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1211,7 +1240,11 @@
    "priority": "P0",
    "title": "Channel adapter framework",
    "summary": "Email, CM helpline, department WhatsApp, CPGRAMS, partner API; each with a versioned contract, rate limits, receipt parser and status poller.",
-   "acceptance": [],
+   "acceptance": [
+    "Each channel config declares delivery_mode, receipt support, rate limit and required fields; a case cannot be dispatched to a channel id that has no config",
+    "Sandbox modes never mark a case VERIFIED or submitted=True; only a real receipt does",
+    "A channel adapter returns a parsed receipt or a typed failure; failures go to retry or DLQ with the reason"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1222,7 +1255,11 @@
    "priority": "P0",
    "title": "Citizen mandate",
    "summary": "Recorded, revocable consent to file on the citizen's behalf, attached to every submission.",
-   "acceptance": [],
+   "acceptance": [
+    "The mandate is asked as an explicit opt-in (unticked by default) separate from data-processing consent",
+    "The mandate record (time, wording, revision) is stored with the case and attached to every outbound submission",
+    "Withdrawing the mandate before dispatch stops dispatch; after dispatch it is recorded and shown to the operator"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1233,7 +1270,11 @@
    "priority": "P1",
    "title": "Back-office console",
    "summary": "Operator queue: review, approve, fix routing, dispatch, SLA tracking; behind RBAC.",
-   "acceptance": [],
+   "acceptance": [
+    "Operators see a queue of sealed cases with route, confidence, mandate and evidence, and can approve, re-route or reject with a reason",
+    "Every operator action is audited with actor and before/after values",
+    "SLA timers per case are visible and sortable"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1244,7 +1285,11 @@
    "priority": "P1",
    "title": "Status loop",
    "summary": "Receipt and ticket ingestion, SLA timers, escalation and reopen, SMS/WhatsApp updates to the citizen.",
-   "acceptance": [],
+   "acceptance": [
+    "Receipts or ticket numbers from a channel are ingested and linked to the case",
+    "SLA breach triggers escalation (e.g. CM Cell 1100) with the citizen informed",
+    "The citizen receives status updates by SMS or WhatsApp in Tamil"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1255,7 +1300,11 @@
    "priority": "P1",
    "title": "Cross-citizen clustering",
    "summary": "Repeat reports of one fault merge into one case with many supporters.",
-   "acceptance": [],
+   "acceptance": [
+    "Cases with the same issue, ward and nearby place within a window form one cluster with a supporter count",
+    "Clustering is advisory: it never blocks a citizen's own filing",
+    "Cross-district matches never cluster"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1266,7 +1315,11 @@
    "priority": "P1",
    "title": "Telephony channel",
    "summary": "PSTN calls via SIP/Plivo into the same agent, 8 kHz narrowband.",
-   "acceptance": [],
+   "acceptance": [
+    "A PSTN call (8 kHz) reaches the same orchestrator with explicit resampling and a separate latency budget",
+    "Barge-in and end-of-turn work on 8 kHz audio in replay tests",
+    "The agent can end the call (hang up) after a goodbye"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1277,7 +1330,11 @@
    "priority": "P2",
    "title": "Dialects and border languages",
    "summary": "Kongu, Madurai, Nellai, Chennai Tamil; Telugu, Kannada, Urdu in border districts.",
-   "acceptance": [],
+   "acceptance": [
+    "Live or replayed Kongu, Madurai, Nellai and Chennai utterances fill issue, place and duration correctly (e.g. 'ஆமாங்க' is yes, 'நேற்றுலேருந்து' is a duration)",
+    "Speech-to-text output in a non-Tamil, non-Latin script (e.g. Gujarati) is rejected and re-asked, not used",
+    "Border-district languages are detected and routed to a fallback (human or text) rather than misparsed"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1288,7 +1345,11 @@
    "priority": "P0",
    "title": "Synthetic caller simulator",
    "summary": "Deterministic replay of cached synthetic caller audio on every PR; live LLM-voiced personas nightly.",
-   "acceptance": [],
+   "acceptance": [
+    "Cached synthetic Tamil WAVs per persona are replayed through /ws/voice with real ASR and TTS and scored against PRODUCT thresholds",
+    "The simulator includes interruption, correction, silence and noise personas",
+    "Without a provider key the release gate reports skipped and not passed"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1299,7 +1360,11 @@
    "priority": "P0",
    "title": "Feedback studio",
    "summary": "A flagged turn becomes a golden scenario that every later build must pass.",
-   "acceptance": [],
+   "acceptance": [
+    "An operator can flag a turn; the flagged turn becomes a golden case with expected outcome",
+    "The next build must pass every promoted case",
+    "Each finding in the live-trace audit has a promoted golden case"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1310,7 +1375,11 @@
    "priority": "P1",
    "title": "Abuse and cost controls",
    "summary": "Per-number rate limits, spam scoring, cost per call, per-provider budgets.",
-   "acceptance": [],
+   "acceptance": [
+    "Per-number and per-session rate limits; abusive or spam calls are ended politely",
+    "Cost per call is recorded (STT seconds sent, TTS characters) and STT audio is trimmed to speech",
+    "Per-provider budgets and alerts"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []
@@ -1321,7 +1390,11 @@
    "priority": "P1",
    "title": "Retention and audit",
    "summary": "DPDP retention windows, deletion on withdrawal, immutable audit log of every outbound submission.",
-   "acceptance": [],
+   "acceptance": [
+    "Retention windows per data type; raw audio is not stored by default",
+    "Stored transcripts and agent text are PII-redacted, including read-back phone numbers",
+    "An immutable audit log records every outbound submission"
+   ],
    "failure_modes": [],
    "status": "unverified",
    "tests": []

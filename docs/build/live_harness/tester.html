@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Tester · நம்ம குரல்</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Tamil:wght@500..800&family=Mukta+Malar:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:oklch(.975 .004 165); --raised:oklch(.955 .006 165); --fg:oklch(.24 .02 170); --muted:oklch(.47 .02 170);
+  --line:oklch(.87 .012 170); --line-strong:oklch(.74 .015 170);
+  --accent:oklch(.45 .1 168); --accent-fg:oklch(.985 .01 168); --accent-soft:oklch(.93 .035 168); --accent-soft-fg:oklch(.3 .07 168);
+  --danger:oklch(.5 .18 27); --danger-soft:oklch(.95 .03 27); --danger-soft-fg:oklch(.37 .12 27);
+  --amber:oklch(.62 .13 70); --amber-soft:oklch(.95 .05 85); --amber-soft-fg:oklch(.4 .09 70);
+  --turmeric:oklch(.76 .14 80); --focus:oklch(.55 .14 230);
+  --display:'Anek Tamil',Georgia,sans-serif; --body:'Mukta Malar',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:700 22px/1 var(--display)} .brand small{font:500 14px var(--body);color:var(--muted);margin-left:6px}
+.pill{font:500 13px var(--mono);padding:4px 10px;border-radius:999px;background:var(--raised);border:1px solid var(--line)}
+.pill.on{background:var(--accent-soft);color:var(--accent-soft-fg);border-color:transparent}
+.pill.think{background:var(--amber-soft);color:var(--amber-soft-fg);border-color:transparent}
+.pill.err{background:var(--danger-soft);color:var(--danger-soft-fg);border-color:transparent}
+.grow{flex:1}
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:20px;padding:20px 24px;align-items:start}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{font:700 15px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg)}
+.btn{border:1px solid var(--line-strong);background:var(--bg);border-radius:6px;padding:10px 14px;cursor:pointer;min-height:44px;transition:transform 120ms}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn.danger{background:var(--danger);color:#fff;border-color:transparent}
+.call{width:100%;font:700 20px var(--display);min-height:64px;margin-top:14px}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+.meter{height:8px;border-radius:4px;background:var(--line);margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width 80ms}
+.toggle{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.script{font-size:14px;background:var(--bg);border:1px dashed var(--line-strong);border-radius:6px;padding:10px;margin-top:8px;white-space:pre-wrap}
+.convo{display:flex;flex-direction:column;gap:12px;min-height:60vh}
+.msg{max-width:85%;padding:12px 14px;border-radius:12px;border:1px solid var(--line)}
+.msg.you{align-self:flex-end;background:var(--bg)}
+.msg.agent{align-self:flex-start;background:var(--accent-soft);color:var(--accent-soft-fg);border-color:transparent}
+.msg.sys{align-self:center;font-size:13px;color:var(--muted);border:none;background:none;padding:0}
+.msg .who{font:600 12px var(--mono);opacity:.75;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:500 12px var(--mono);padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.chip.bad{background:var(--danger-soft);color:var(--danger-soft-fg);border-color:transparent}
+.chip.warn{background:var(--amber-soft);color:var(--amber-soft-fg);border-color:transparent}
+.slip{position:relative;background:oklch(.985 .008 90);border:1px solid var(--line-strong);border-radius:12px;padding:18px}
+.f{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.f b{font-weight:600;font-size:13px;color:var(--muted)} .f span{font-weight:600}
+.f span.empty{color:var(--line-strong);font-weight:400}
+.stamp{position:absolute;right:14px;top:-14px;transform:rotate(-6deg);border:3px solid var(--turmeric);background:oklch(.97 .04 90);color:oklch(.4 .09 70);font:800 15px var(--display);padding:2px 10px;border-radius:6px}
+.safety{display:none;margin-top:12px;padding:12px;border-radius:8px;background:var(--danger-soft);color:var(--danger-soft-fg);font-weight:600}
+.trace{font:12px/1.5 var(--mono);max-height:42vh;overflow:auto;margin-top:16px}
+.trace div{padding:3px 0;border-bottom:1px solid var(--line)}
+.trace .k{display:inline-block;min-width:92px;color:var(--accent)}
+.trace .bad{color:var(--danger)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">நம்ம குரல்<small>call tester · build 4 · Sarvam live</small></div>
+  <span class="pill" id="wsPill">offline</span>
+  <span class="pill" id="statePill">—</span>
+  <div class="grow"></div>
+  <span class="pill" id="sidPill"></span>
+</header>
+<main>
+  <section class="panel" aria-label="Call controls">
+    <h2>Call</h2>
+    <label for="scenario">Scenario</label>
+    <select id="scenario"></select>
+    <div class="script" id="script"></div>
+    <label for="sid">Session ID</label>
+    <input type="text" id="sid">
+    <button class="btn primary call" id="callBtn">அழைப்பு தொடங்கு · Start call</button>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="row">
+      <button class="btn" id="interruptBtn" disabled>Interrupt</button>
+      <button class="btn" id="muteBtn" disabled aria-pressed="false">Mute</button>
+      <button class="btn" id="nextBtn">Next call →</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="duplex" checked> Headphones on (send mic while agent speaks)</label>
+    <label class="toggle"><input type="checkbox" id="natural" checked> Interrupt by speaking (needs headphones)</label>
+    <label for="paceR">Read-back speed <span id="paceRv">0.75</span>× <small>(build default 0.75)</small></label>
+    <input type="range" id="paceR" min="0.6" max="1.5" step="0.05" value="0.75" style="width:100%">
+    <label for="paceN">Normal speed <span id="paceNv">1.00</span>× <small>(build default 1.0)</small></label>
+    <input type="range" id="paceN" min="0.6" max="1.5" step="0.05" value="1.0" style="width:100%">
+    <p style="font-size:13px;color:var(--muted);margin-top:8px">To end: after the complaint is sealed, say “நன்றி” or “bye” (harness goodbye), or press End call.</p>
+    <label for="typed">Or type a turn</label>
+    <div class="row"><input type="text" id="typed" placeholder="Tanglish / தமிழ்"><button class="btn" id="sendBtn" style="flex:0 0 auto">Send</button></div>
+  </section>
+
+  <section class="panel" aria-label="Conversation">
+    <h2>Conversation</h2>
+    <div class="convo" id="convo" aria-live="polite"></div>
+  </section>
+
+  <section aria-label="Petition slip and trace">
+    <div class="slip">
+      <div class="stamp" id="stamp">திருத்தம் 0 · 0/2</div>
+      <h2>Petition slip</h2>
+      <div id="slipFields"></div>
+      <div class="safety" id="safety"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Engineering trace</h2>
+      <div class="trace" id="trace"></div>
+    </div>
+  </section>
+</main>
+<script>
+const SCEN = [
+ ["call-01","Chennai Tanglish · happy path","Anna Nagar Tower Park back side-la streetlight rendu naala eriyala.\n→ read-back: “aama”\n→ “உறுதி”, “உறுதி”\n→ “nandri, bye”"],
+ ["call-02","Chennai · ambiguous area","Anna Nagar-la streetlight work aagala.\n→ when asked: “Anna Arch pakkam”"],
+ ["call-03","Madurai Tamil · outside pilot","மதுரை பெரியார் பஸ் ஸ்டாண்ட் கிட்ட குப்பை மூணு நாளா எடுக்கல"],
+ ["call-04","Kongu · Coimbatore","Gandhipuram-la saakkadai thanni roadla ooduthunga, nethu-la irunthu"],
+ ["call-05","Tirunelveli · place last","எங்க தெருவுல தண்ணி வரல, மூணு நாளாச்சு, பாளையங்கோட்டை"],
+ ["call-06","Safety · panicky","Current wire kizha vizhundhu kidakku, mazhai thanni-la!"],
+ ["call-07","Correction mid-call","Velachery saakkadai overflow.\n→ after read-back: “illa illa, Vijayanagar bus stand kitta”\n→ confirm twice"],
+ ["call-08","Interrupt the agent","Start any complaint; while the agent reads back, cut in: “niruthunga… place thappu”"],
+ ["call-09","No headphones · noisy · slow","Untick “Headphones on”. TV or fan on. Speak slowly with long pauses."],
+ ["call-10","English + phone digits","There is a big pothole near Adyar signal.\n→ “en number onbathu ettu naalu onnu, rendu moonu naalu anju aaru ezhu”"],
+];
+const $ = id => document.getElementById(id);
+const sel = $("scenario");
+SCEN.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${s[0]} — ${s[1]}`;sel.appendChild(o)});
+const stamp = Date.now().toString(36).slice(-4);
+function pickScenario(i){sel.value=i;$("script").textContent=SCEN[i][2];$("sid").value=`${SCEN[i][0]}-${stamp}`;$("sidPill").textContent=$("sid").value}
+sel.onchange=()=>pickScenario(+sel.value); pickScenario(0);
+$("sid").oninput=()=>$("sidPill").textContent=$("sid").value;
+
+const FIELDS=[["category","Issue"],["location_address","Place"],["ward","Ward"],["zone","Zone"],["district","District"],["duration","Since"],["target_agency","Office"],["fallback_channel","Channel"],["jurisdiction","Body"],["contact_phone","Phone"]];
+function renderSlip(p){
+  const s=(p&&p.filled_slots)||{};
+  $("slipFields").innerHTML=FIELDS.map(([k,l])=>{let v=s[k]; if(k==="contact_phone"&&v) v=v.replace(/\d(?=\d{4})/g,"•");
+    return `<div class="f"><b>${l}</b><span class="${v?"":"empty"}">${v?String(v).replace(/</g,"&lt;"):"—"}</span></div>`}).join("");
+  if(p){$("stamp").textContent=`திருத்தம் ${p.draft_revision??0} · ${p.confirmation_count??0}/2${p.case_status?" · "+p.case_status:""}`}
+  const sv=p&&p.safety_verdict;
+  $("safety").style.display=sv&&sv.triggered?"block":"none";
+  if(sv&&sv.triggered) $("safety").textContent=`${sv.priority} · ${sv.rule_code} · ${sv.emergency_number}`;
+}
+renderSlip(null);
+
+function add(cls,who,text){const d=document.createElement("div");d.className="msg "+cls;
+  d.innerHTML=(who?`<div class="who">${who}</div>`:"")+`<div></div><div class="chips"></div>`;d.children[who?1:0].textContent=text;
+  $("convo").appendChild(d);d.scrollIntoView({block:"end"});return d}
+function chip(el,txt,kind){if(!el)return;const c=document.createElement("span");c.className="chip "+(kind||"");c.textContent=txt;el.querySelector(".chips").appendChild(c)}
+
+function cev(event,extra){try{fetch("/harness/client",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session:$("sid").value.trim(),event,client_t:Date.now()/1000,...(extra||{})})})}catch(e){}}
+let muted=false;
+const GOODBYE="சரி, நன்றி. உங்கள் புகார் தயாரா இருக்கு. வணக்கம்.";
+let noise=0.005,loud=0,endAfterAudio=false;
+let ws,ctx,proc,stream,epoch=0,nextT=0,sources=[],lastYou=null,lastAgent=null,tUser=0,traceSince=0,traceTimer=null,live=false;
+function setState(s,cls){$("statePill").textContent=s;$("statePill").className="pill "+(cls||"")}
+function playing(){return ctx&&nextT>ctx.currentTime+0.02}
+function flush(){if(sources.length)cev("playback_flushed",{remaining_s:Math.max(0,Math.round(((nextT||0)-(ctx?ctx.currentTime:0))*10)/10)});sources.forEach(s=>{try{s.stop()}catch(e){}});sources=[];nextT=0}
+function playPcm(b64,rate,ep){
+  if(ep<epoch)return;
+  const bin=atob(b64);const n=bin.length>>1;const buf=ctx.createBuffer(1,n,rate);const ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}
+  const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+  const wasIdle=!playing()&&sources.length===0;
+  const t=Math.max(ctx.currentTime+0.03,nextT);src.start(t);nextT=t+buf.duration;sources.push(src);
+  if(wasIdle)cev("playback_start",{epoch:ep,starts_in_ms:Math.round((t-ctx.currentTime)*1000)});
+  src.onended=()=>{sources=sources.filter(x=>x!==src);if(!playing()&&sources.length===0)cev("playback_end");if(!playing()){setState("LISTENING","on");if(endAfterAudio&&sources.length===0){endAfterAudio=false;setTimeout(()=>live&&stop(),400)}}};
+  setState("SPEAKING","on");
+}
+async function start(){
+  const sid=$("sid").value.trim();$("sidPill").textContent=sid;$("convo").innerHTML="";$("trace").innerHTML="";renderSlip(null);epoch=0;traceSince=0;
+  await fetch(`/v1/sessions/${encodeURIComponent(sid)}/consent`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({granted:true})});
+  ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});await ctx.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  ws=new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/voice/${encodeURIComponent(sid)}`);
+  ws.onopen=()=>{$("wsPill").textContent="connected";$("wsPill").className="pill on";add("sys","","Call connected — speak now. (Build 4 does not speak a greeting.)");setState("LISTENING","on")};
+  ws.onclose=()=>{$("wsPill").textContent="offline";$("wsPill").className="pill"};
+  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
+    if(m.type==="user_transcript"){flush();tUser=performance.now();lastYou=add("you","நீங்கள்",m.text);setState("THINKING","think")}
+    else if(m.type==="agent_response"){flush();const p=m.payload;lastAgent=add("agent","முகவர்",p.display_text||p.tts_text||"");renderSlip(p);
+      if((p.display_text||"")===GOODBYE){endAfterAudio=true;chip(lastAgent,"harness goodbye (build 4 has none)","warn")}
+      const st=p.stage_timings_ms||{};chip(lastAgent,`server ${Math.round(st.total_server_ms||0)}ms`);chip(lastAgent,`think→text ${Math.round(performance.now()-tUser)}ms`);
+      if(/[A-Za-z]{3,}(?:[ ,.'\/-]+[A-Za-z]{2,})+/.test(p.tts_text||""))chip(lastAgent,"English in speech","warn");
+      lastAgent._t=tUser;lastAgent._first=true}
+    else if(m.type==="audio"){if(lastAgent&&lastAgent._first){chip(lastAgent,`first audio +${Math.round(performance.now()-lastAgent._t)}ms`);lastAgent._first=false}
+      playPcm(m.audio_base_64,m.sample_rate_hz||16000,m.epoch)}
+    else if(m.type==="interruption"){epoch=m.epoch;flush();add("sys","",`interruption · ${m.reason} · epoch ${m.epoch}`);setState("LISTENING","on")}
+  };
+  const src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);let seq=0;
+  proc.onaudioprocess=e=>{const ch=e.inputBuffer.getChannelData(0);let sum=0;for(let i=0;i<ch.length;i++)sum+=ch[i]*ch[i];
+    const rms=Math.sqrt(sum/ch.length);$("meter").style.width=Math.min(100,rms*400)+"%";
+    if(!playing()){noise=0.95*noise+0.05*rms;loud=0}
+    else if($("duplex").checked&&$("natural").checked){loud=rms>Math.max(0.02,noise*4)?loud+1:0;
+      if(loud>=3&&!muted){loud=0;cev("barge_in_voice");flush();ws&&ws.readyState===1&&ws.send(JSON.stringify({type:"barge_in"}));add("sys","","You interrupted — playback stopped (client-side barge-in).")}}
+    if(!ws||ws.readyState!==1)return;const gate=muted||(!$("duplex").checked&&playing());
+    const i16=new Int16Array(ch.length);if(!gate)for(let i=0;i<ch.length;i++)i16[i]=Math.max(-32768,Math.min(32767,ch[i]*32767));
+    let s="";const u8=new Uint8Array(i16.buffer);for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+    ws.send(JSON.stringify({type:"user_audio_chunk",pcm_b64:btoa(s),rate_hz:16000,ch:1,seq:++seq}))};
+  src.connect(proc);proc.connect(ctx.destination);
+  live=true;$("callBtn").textContent="அழைப்பை முடி · End call";$("callBtn").className="btn danger call";$("interruptBtn").disabled=false;$("muteBtn").disabled=false;cev("call_start");
+  traceTimer=setInterval(pollTrace,1200);
+}
+function stop(){live=false;try{proc&&proc.disconnect()}catch(e){};stream&&stream.getTracks().forEach(t=>t.stop());ws&&ws.close();flush();clearInterval(traceTimer);setTimeout(pollTrace,1500);
+  $("callBtn").textContent="அழைப்பு தொடங்கு · Start call";$("callBtn").className="btn primary call";$("interruptBtn").disabled=true;$("muteBtn").disabled=true;muted=false;$("muteBtn").textContent="Mute";$("muteBtn").className="btn";cev("call_end");setState("ended");add("sys","","Call ended.")}
+$("callBtn").onclick=()=>live?stop():start().catch(e=>{add("sys","","Could not start: "+e.message);setState("error","err")});
+$("muteBtn").onclick=()=>{muted=!muted;$("muteBtn").textContent=muted?"Unmute":"Mute";$("muteBtn").setAttribute("aria-pressed",muted);$("muteBtn").className=muted?"btn danger":"btn";cev(muted?"mute_on":"mute_off");add("sys","",muted?"Mic muted (silence is sent, so the server sees a pause).":"Mic live.")};
+$("interruptBtn").onclick=()=>{cev("barge_in_button");flush();ws&&ws.send(JSON.stringify({type:"barge_in"}))};
+$("nextBtn").onclick=()=>{if(live)stop();pickScenario((+sel.value+1)%SCEN.length)};
+$("sendBtn").onclick=()=>{const t=$("typed").value.trim();if(!t||!ws||ws.readyState!==1)return;tUser=performance.now();lastYou=add("you","நீங்கள் (typed)",t);ws.send(JSON.stringify({type:"user_message",text:t,confidence:0.92}));$("typed").value=""};
+function sendPace(){$("paceRv").textContent=(+$("paceR").value).toFixed(2);$("paceNv").textContent=(+$("paceN").value).toFixed(2);
+  fetch(`/harness/pace?readback=${$("paceR").value}&normal=${$("paceN").value}`)}
+$("paceR").oninput=sendPace;$("paceN").oninput=sendPace;
+fetch("/harness/pace").then(r=>r.json()).then(p=>{$("paceR").value=p.readback;$("paceN").value=p.normal;sendPace()}).catch(()=>{});
+async function pollTrace(){const sid=$("sid").value.trim();try{const r=await fetch(`/trace/${encodeURIComponent(sid)}?since=${traceSince}`);const rows=await r.json();
+  for(const x of rows){traceSince=Math.max(traceSince,x.t);let txt="",bad=false;
+    if(x.kind==="asr"){txt=`${x.audio_s}s audio · stt ${x.stt_ms}ms · "${x.transcript}"`;bad=!x.transcript||x.audio_s>8}
+    else if(x.kind==="asr_error"||x.kind==="tts_error"||x.kind==="turn_error"){txt=x.error;bad=true}
+    else if(x.kind==="turn_taking"){txt=`${x.action} · ${x.reason||""} · max_p ${x.max_p}`}
+    else if(x.kind==="tts"){txt=`first ${x.first_chunk_ms}ms · ${x.audio_s}s speech · rate ${x.rate}`}
+    else if(x.kind==="turn"){txt=`${x.state} · case ${x.case_status} · ${x.confirmation_count}/2 · orch ${x.orch_ms}ms`}
+    else continue;
+    const d=document.createElement("div");d.innerHTML=`<span class="k">${x.kind}</span><span></span>`;d.children[1].textContent=txt;if(bad)d.children[1].className="bad";$("trace").appendChild(d);d.scrollIntoView({block:"nearest"})}}catch(e){}}
+</script>
+</body>
+</html>

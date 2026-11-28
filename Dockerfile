@@ -1,16 +1,16 @@
 # Stage 1: Build Production React + TypeScript + Tailwind + Framer Motion Studio UI
 FROM node:20-alpine AS frontend-builder
 WORKDIR /frontend
-COPY frontend/package.json ./
-RUN npm install
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: Production Python 3.11 Runtime serving FastAPI + Compiled React Studio
 FROM python:3.11-slim
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock.txt ./
+RUN pip install --no-cache-dir -r requirements.lock.txt
 
 COPY config/ ./config/
 COPY backend/ ./backend/

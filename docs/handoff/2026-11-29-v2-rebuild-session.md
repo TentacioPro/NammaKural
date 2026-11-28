@@ -168,4 +168,4 @@ Ask the owner for their specific tweaks before starting.
 4. The owner calls through `http://127.0.0.1:8795/tester` (Chrome, headphones), following the scenario list in the tester.
 5. Run `analyze_trace.py` (per call) and `latency.py` (waterfall), then query `LIVE_OUT_DIR/live.db` for cases, outbox, audit and PII.
 6. Add the findings to the build's live-trace doc, map each to a concept, and add a "Live:" criterion where none covers it.
-7. Delete `LIVE_OUT_DIR` (private audio) and the extracted build when done.
+7. Keep `LIVE_OUT_DIR` as evidence under `evidence/live-calls/<date>-<build>/` (gitignored; the owner wants it kept as proof). Run `export_transcripts.py` on it. Delete only the extracted build and venv.

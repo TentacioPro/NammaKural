@@ -22,3 +22,6 @@ scratch/
 docs/build/live_harness/live/
 docs/build/live_harness/run4/
 docs/build/live_harness/__pycache__/
+
+# live-call evidence: owner voice recordings, transcripts, traces (kept locally as proof; never pushed, I4)
+evidence/

@@ -38,6 +38,8 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Benchmark Sarvam and ElevenLabs consoles; add 16 proposals, form controls, dropdowns, tooltips and a collapsible sidebar to the mockup (26 screens)~~ (2026-11-29, claude)
 - [x] ~~Desk-check build 5 (51 tests, golden 35/35, live golden 20/20) and audit its post-call path~~ (2026-11-29, claude)
 - [x] ~~Research channels per district, intent to fields, and location from voice; write PRODUCT_READINESS, PROMPT_ITERATION_6, 16 routing golden cases and the v4 bundle~~ (2026-11-29, claude)
+- [x] ~~Build the generic full-stack voice blueprint (253 concepts, 539 criteria), audit build 5 against it, survey ~30 open repos~~ (2026-11-29, claude)
+- [x] ~~Owner: decide the build 6 runtime~~: LiveKit Agents, own studio, new repo (2026-11-29, owner)
 - [ ] Hand `handoff/nammakural-v4-agent-context.zip` + `PROMPT_ITERATION_6.md` to the coding agent
 - [ ] New UI session: port the Theru studio and citizen screens into the OVD `frontend/`, wired end to end to the iteration 6 API contract (real data only); gate on impeccable `[]` + Playwright 0 errors/overflow at 3 widths
 - [ ] Owner: rerun the 10 live calls on build 5 in the harness (90% gold bar); trace as L47+
@@ -45,6 +47,16 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [ ] Add the missing coverage: more speakers (a woman, an older person, a rural accent), two issues in one call, out-of-scope requests, consent withdrawal, repeat within 24 h, long silence, network drop, two calls at once, phone line
 - [ ] Import builds 2–4 into `ovd/v2-base` as commits, if the owner wants the history
 - [x] ~~Commit and push this session's docs, mockup and bundle zip on `voice/grievance-e2e-flow-v1`~~ (2026-11-29, claude)
+
+## Objective: v6 studio on LiveKit ([nammakural-studio](https://github.com/TentacioPro/nammakural-studio); [handoff](docs/handoff/2026-11-29-v6-livekit-studio-session.md))
+- [x] ~~Build v6: LiveKit worker + Sarvam + Silero, civic and helpline agents, studio API/UI, post-call worker (Dograh patterns), fail-closed auth, compose, CI, coverage view; voice probes, evals, UI gates; public repo pushed, CI green~~ (2026-11-29, claude)
+- [ ] Owner: one real voice call per agent in Chrome (studio → Agents → Test → Start voice call); review it in Calls
+- [ ] Civic seal by voice: WER on "உறுதி"/short answers; try screen Confirm + one spoken உறுதி (I2); Sarvam keyterms need saaras:v4 (dropped a lone "ஆமா")
+- [ ] Deploy v6 (public IP or TURN + TLS for LiveKit) and link it in the submission
+- [ ] Caller audio recording via LiveKit egress (consent-gated), browser playback clock, Postgres, TURN
+- [ ] Port iteration 6 milestones F–K onto v6 (data packs, IMAP + SLA, contract intake, location, WER)
+- [ ] Optional: add SARVAM_API_KEY as a GitHub repo secret so CI runs the 3 live helpline LLM cases
+- [ ] Assess the remaining ~160 blueprint concepts in `coverage/assess.py`
 
 ## Objective: Product workstreams (detail in [PRODUCT_READINESS](docs/architecture/PRODUCT_READINESS_2026-11-29.md))
 - [ ] W1: load the researched channels, fields and places as reviewed, versioned data (iteration 6, milestone F)

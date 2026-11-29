@@ -35,9 +35,34 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 - [x] ~~Owner: speak calls 7–10 (correction, interruption, no headphones with noise, English plus phone digits) in `/tester`; traced as L39–L46~~ (2026-11-29, owner+claude)
 - [x] ~~Rewrite `PROMPT_ITERATION_5.md` to cover E1–E10 + L1–L46 and the 90% gold live acceptance; add 20 live golden cases, the harness and the live trace to the bundle~~ (2026-11-29, claude)
 - [x] ~~Rename the agent bundle to `handoff/nammakural-v3-agent-context.zip`; save deck source (`docs/round2/deck/`), harness tools and this session's handoff~~ (2026-11-29, claude)
-- [ ] **When build 5 arrives:** port the Theru studio 09–24 into the OVD studio `frontend/` with real data only (owner, 29 Nov); check [the screen → API map](docs/build/studio_screen_api_map.md) against build 5 and put missing endpoints in the next prompt; then validate: owner tweaks, motion, deslop, keyboard and screen reader, narrow panes, content realism, live-testing inputs (section 7 of the live-testing handoff); gate on impeccable `[]` + Playwright 0 errors/overflow
-- [ ] Review build 5: desk review, then rerun the 10 live scenarios in the harness against the 90% gold bar (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch); write the build 5 review and live trace (evidence under `evidence/live-calls/<date>-build5/`), then the next prompt
+- [x] ~~Benchmark Sarvam and ElevenLabs consoles; add 16 proposals, form controls, dropdowns, tooltips and a collapsible sidebar to the mockup (26 screens)~~ (2026-11-29, claude)
+- [x] ~~Desk-check build 5 (51 tests, golden 35/35, live golden 20/20) and audit its post-call path~~ (2026-11-29, claude)
+- [x] ~~Research channels per district, intent to fields, and location from voice; write PRODUCT_READINESS, PROMPT_ITERATION_6, 16 routing golden cases and the v4 bundle~~ (2026-11-29, claude)
+- [ ] Hand `handoff/nammakural-v4-agent-context.zip` + `PROMPT_ITERATION_6.md` to the coding agent
+- [ ] New UI session: port the Theru studio and citizen screens into the OVD `frontend/`, wired end to end to the iteration 6 API contract (real data only); gate on impeccable `[]` + Playwright 0 errors/overflow at 3 widths
+- [ ] Owner: rerun the 10 live calls on build 5 in the harness (90% gold bar); trace as L47+
+- [ ] Review build 6: desk review, then rerun the 10 live scenarios in the harness against the 90% gold bar (blockers first: L1/L2 audio, L17 voice interruption, E1/L9/L22 routing, E2/L11 seal, L32 correction overwrite, L15/L33–L35 dispatch); write the build 5 review and live trace (evidence under `evidence/live-calls/<date>-build5/`), then the next prompt
 - [ ] Add the missing coverage: more speakers (a woman, an older person, a rural accent), two issues in one call, out-of-scope requests, consent withdrawal, repeat within 24 h, long silence, network drop, two calls at once, phone line
-- [ ] After build 5: turn the validated operator console into code, ready before build 6
 - [ ] Import builds 2–4 into `ovd/v2-base` as commits, if the owner wants the history
 - [x] ~~Commit and push this session's docs, mockup and bundle zip on `voice/grievance-e2e-flow-v1`~~ (2026-11-29, claude)
+
+## Objective: Product workstreams (detail in [PRODUCT_READINESS](docs/architecture/PRODUCT_READINESS_2026-11-29.md))
+- [ ] W1: load the researched channels, fields and places as reviewed, versioned data (iteration 6, milestone F)
+- [ ] W2: ask only what the chosen channel needs, switching to typing, a map pin or a photo where speech is weak (iteration 6, H)
+- [ ] W3: the location pipeline from the research (iteration 6, I)
+- [ ] W4: a real post-call engine with honest states and follow-up (iteration 6, G)
+- [~] W5: delivery partners (owner, not code): sending identity, WhatsApp Business approval, one corporation pilot
+- [ ] W6: platform and API (iteration 6, J: Postgres, worker, auth, API contract, compose)
+- [ ] W7: WER and cost measurement (iteration 6, K)
+- [ ] W8: porting the studio (UI session)
+- [ ] W9: privacy and consent (DPDP review, mandate wording, retention, deletion)
+
+Limitations to state plainly:
+- We don't control whether a complaint gets resolved; the office does.
+- No channel publishes an API we could file through, so email with the citizen's consent, and handing the citizen a pre-filled form, are the realistic routes.
+- Contact data goes stale; the municipal email list dates from April 2023.
+- Village names and Tamil place names are sparsely covered in the open data.
+- Elderly, rural and phone-line speech is untested.
+- Running cost per call needs a funder.
+- Scheme names change with governments.
+- Fake or mass complaints can be reduced, not stopped.

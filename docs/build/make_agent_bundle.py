@@ -1,4 +1,4 @@
-"""Build handoff/nammakural-v3-agent-context.zip: everything the coding agent needs.
+"""Build handoff/nammakural-v4-agent-context.zip: everything the coding agent needs.
 
 Usage (from D:\\NammaKural):  python docs/build/make_agent_bundle.py
 Reuses the function-level extraction from assemble_context.py. Contains no secrets.
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from assemble_context import KIMI_EXTRACT, KIMI_ZIP, NK, NK_EXTRACTS, extract  # noqa: E402
 
-OUT = NK / "handoff" / "nammakural-v3-agent-context.zip"
+OUT = NK / "handoff" / "nammakural-v4-agent-context.zip"
 BUNDLE = NK / "docs/build/bundle"
 
 COPIES = {
@@ -23,6 +23,16 @@ COPIES = {
     "PROMPT.md": BUNDLE / "PROMPT.md",
     "PROMPT_ITERATION_4.md": BUNDLE / "PROMPT_ITERATION_4.md",
     "PROMPT_ITERATION_5.md": BUNDLE / "PROMPT_ITERATION_5.md",
+    "PROMPT_ITERATION_6.md": BUNDLE / "PROMPT_ITERATION_6.md",
+    "golden/routing_golden_cases.jsonl": BUNDLE / "routing_golden_cases.jsonl",
+    "reference/PRODUCT_READINESS.md": NK / "docs/architecture/PRODUCT_READINESS_2026-11-29.md",
+    "reference/research/tn-channels-by-district.md": NK / "docs/research/2026-11-29-tn-channels-by-district.md",
+    "reference/research/tn-channels-draft.json": NK / "docs/research/2026-11-29-tn-channels-draft.json",
+    "reference/research/tn-intent-to-fields.md": NK / "docs/research/2026-11-29-tn-intent-to-fields.md",
+    "reference/research/tn-intent-routing-draft.json": NK / "docs/research/2026-11-29-tn-intent-routing-draft.json",
+    "reference/research/tn-location-resolution.md": NK / "docs/research/2026-11-29-tn-location-resolution.md",
+    "reference/research/voice-console-benchmark.md": NK / "docs/research/2026-11-29-voice-console-benchmark.md",
+    "reference/studio_screen_api_map.md": NK / "docs/build/studio_screen_api_map.md",
     "AGENTS.md": BUNDLE / "AGENTS.md",
     "PRODUCT.md": BUNDLE / "PRODUCT.md",
     "design/DESIGN.md": BUNDLE / "DESIGN.md",
@@ -57,7 +67,7 @@ COPIES = {
 def main() -> None:
     manifest: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp) / "nammakural-v3-agent-context"
+        root = Path(tmp) / "nammakural-v4-agent-context"
         for dest, src in COPIES.items():
             out = root / dest
             out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,7 @@
-# NammaKural v2: agent context bundle
+# NammaKural v4: agent context bundle
 
 ## How to use
-**Continuing from build 4 (the current state):** unzip over the build-4 repository, so the new review lands in `reference/audits/`. Then paste `PROMPT_ITERATION_5.md`.
+**Continuing from build 5 (the current state):** unzip over the build-5 repository, so the research lands in `reference/research/` and the new golden cases in `golden/`. Then paste `PROMPT_ITERATION_6.md`. A separate UI team owns `frontend/` this iteration.
 
 **Starting fresh from Open-Voice-Drafter:**
 1. Unzip this bundle at the **root of the Open-Voice-Drafter repository**, overwriting `AGENTS.md` and `PRODUCT.md`.
@@ -15,6 +15,10 @@
 | `PROMPT.md` | The full prompt (corrections for build 2, M0′ and M1′) |
 | `PROMPT_ITERATION_4.md` | The follow-up prompt for build 3: defects D1–D9 in order (done) |
 | `PROMPT_ITERATION_5.md` | The follow-up prompt for build 4: E1–E10 (desk review) + L1–L46 (10 live calls), milestones A–E, "90% gold" acceptance |
+| `PROMPT_ITERATION_6.md` | The follow-up prompt for build 5, in order of return: F civic data packs (W1), G post-call engine (W4), H contract-driven intake (W2), I location pipeline (W3), J API and platform (W6), K measurement (W7); a frozen API contract for the UI team |
+| `golden/routing_golden_cases.jsonl` | 16 routing and intake cases across districts; schema in `PROMPT_ITERATION_6.md`. Must fail on build 5 |
+| `reference/research/` | Channels by district (358 rows), intent to fields (17 intents, 19 contracts), location resolution from voice |
+| `reference/PRODUCT_READINESS.md` | Where build 5 stands, workstreams W1–W9, limits |
 | `golden/live_golden_cases.jsonl` | 20 multi-turn cases written from the live failures; the schema is in `PROMPT_ITERATION_5.md`. Must fail on build 4, pass on build 5 |
 | `harness/` | The live-call harness the owner tests with (Sarvam audio, stage tracing, call tester, latency waterfall). Your build must run in it with no workarounds |
 | `reference/audits/open-voice-drafter-build4-live-trace.md` | Live findings L1–L46 with evidence, latency and the finding-to-concept map |

@@ -98,3 +98,31 @@ Side session started from the product-direction session. It built v6 as a **new 
   - deploy;
   - the submission form.
 - **Optional:** add `SARVAM_API_KEY` as a GitHub repo secret so CI runs the 3 live helpline LLM cases (they are skipped now, never counted as passed).
+
+## 6. Addendum: civic agent end to end (same session, later)
+Owner asked for the civic flow end to end: proper data collection and a grievance draft generator. Done in nammakural-studio commit `e895280`:
+- **Live draft card on the caller's page** (LiveKit data topic `nk.card`): collected facts, what's missing, the confirmation count, and the sealed petition with Open portal / Call / Copy.
+- **Screen controls over LiveKit RPC `nk.control`:** consent, confirm, and a type-instead box (same `llm_node` path as speech). A screen confirm counts at most once per draft revision; the other must be spoken (I2).
+- **Seal near-misses are never counted.** Sarvam's "உன்னோடி" and "உனதி" for a synthetic "உறுதி" get a re-ask. "confirm", which Sarvam writes as "கன்ஃபார்ம்" every time, is an accepted second seal word. Casual yes-words never seal.
+- **Petition generator `civic_core/draft.py`:** deterministic, bilingual Tamil + English.
+  - It keeps the locality ("Tower Park Back Side, Anna Nagar"), normalises the duration ("ரெண்டு நாளா" → 2 days), and uses Tamil category names.
+  - Nothing is invented: no ward unless resolved, and the complainant isn't collected.
+  - It keeps the citizen's words as transcribed and shows how to submit: GCC portal + 1913, or CM Helpline 1100 / its portal / cmcell email.
+  - It is stamped NOT SENT.
+- **Tamil sound-alike fold in alias matching** (ழ/ள→ல, ண/ந→ன, ற→ர): Sarvam's "தெருவிழக்கு" now resolves to a streetlight complaint.
+- **First civic call sealed by voice over LiveKit:**
+  1. screen consent;
+  2. spoken complaint;
+  3. read-back;
+  4. screen confirm;
+  5. spoken உறுதி → SEALED;
+  6. post-call → SENT (sandbox, no reference), disposition `sealed`.
+
+  Evidence: `evidence/voice/voice-probe-civic-grievance-20261129-182337.json`. It took several runs: earlier ones failed on STT (consent word missed, place misheard, seal word misheard 4 times), and those runs drove the fixes above.
+- **Evals:**
+  - new `civic_e2e` suite, 6 cases;
+  - civic rev 4 published through the gate: golden 22/22, consent 6/6, e2e 6/6, all ×2;
+  - 24 pytest.
+- **UI check:** drives the civic flow to a sealed petition in the browser (40 checks, 0 failures); impeccable `[]`.
+- **Coverage:** civic 52 V (49 generic), up from 47.
+- **Still open:** STT on short Tamil words (WER), a human call, deploy, and iteration 6 F–K.

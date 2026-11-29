@@ -6,9 +6,9 @@ Updated: `2026-11-29` · Branch: `voice/grievance-e2e-flow-v1` (v2 work: `ovd/v2
 - **Resume from [the v6 studio handoff](docs/handoff/2026-11-29-v6-livekit-studio-session.md).** v6 lives in a new public repo, [TentacioPro/nammakural-studio](https://github.com/TentacioPro/nammakural-studio) (`D:
 ammakural-studio`, state in `docs/STATE.md`). Earlier: [product direction](docs/handoff/2026-11-29-product-direction-session.md), [live testing](docs/handoff/2026-11-29-live-testing-session.md).
 - **v6:** LiveKit Agents 1.9 (self-hosted) + Sarvam streaming STT/TTS + Silero; our own studio (versions, publish gate, calls, evals, post-call, blueprint coverage); civic agent (build 5 core, no LLM) and helpline agent (LLM, retrieval + number check). One `docker compose up --build`; CI green.
-- **Verified** (synthetic voice probe + evals): barge-in stops the agent in ~0.85 s; server reply p50 707 ms / p90 1359 ms; civic golden 21/21 ×2, consent 6/6 ×2, helpline 13/13 ×2. Blueprint: civic 47 / helpline 42 of 253 verified (build 5: 0).
+- **Verified** (synthetic voice probe + evals): civic call **sealed by voice + screen** over LiveKit, bilingual petition, SENT (sandbox); barge-in ~0.85 s; server reply p50 707 ms / p90 1359 ms; civic golden 22/22, consent 6/6, e2e 6/6, helpline 13/13 (×2). Blueprint: civic 52 / helpline 42 of 253 verified (build 5: 0).
 - **Not yet:**
-  - **the civic seal by voice** (Sarvam hears synthetic "உறுதி" as "உன்னோடி") and an owner voice call;
+  - STT on short Tamil words is weak (Sarvam: உறுதி → உன்னோடி), so the seal uses screen + one spoken word; an owner voice call;
   - no Tamil turn model exists (LiveKit, Smart Turn);
   - no audio recording, TURN/TLS, Postgres or deploy; iteration 6 F–K not started on v6.
 - **Map:** the [voice agent blueprint](docs/research/voice-blueprint/README.md) (253 concepts, 539 criteria). v6 replaces the OVD runtime; iteration 6 milestones F–K and the API contract still apply.

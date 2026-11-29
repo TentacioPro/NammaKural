@@ -51,7 +51,8 @@ Legend: `[ ]` open, `[x]` done (`- [x] ~~task~~ (YYYY-MM-DD, agent)`), `[~]` awa
 ## Objective: v6 studio on LiveKit ([nammakural-studio](https://github.com/TentacioPro/nammakural-studio); [handoff](docs/handoff/2026-11-29-v6-livekit-studio-session.md))
 - [x] ~~Build v6: LiveKit worker + Sarvam + Silero, civic and helpline agents, studio API/UI, post-call worker (Dograh patterns), fail-closed auth, compose, CI, coverage view; voice probes, evals, UI gates; public repo pushed, CI green~~ (2026-11-29, claude)
 - [ ] Owner: one real voice call per agent in Chrome (studio → Agents → Test → Start voice call); review it in Calls
-- [ ] Civic seal by voice: WER on "உறுதி"/short answers; try screen Confirm + one spoken உறுதி (I2); Sarvam keyterms need saaras:v4 (dropped a lone "ஆமா")
+- [x] ~~Civic agent end to end: live draft card, screen consent/confirm (I2), seal near-miss repair, bilingual petition generator; sealed by voice over LiveKit~~ (2026-11-29, claude)
+- [ ] WER on short Tamil answers (உறுதி, ஆமா) with real voices; Sarvam keyterms need saaras:v4 (dropped a lone "ஆமா")
 - [ ] Deploy v6 (public IP or TURN + TLS for LiveKit) and link it in the submission
 - [ ] Caller audio recording via LiveKit egress (consent-gated), browser playback clock, Postgres, TURN
 - [ ] Port iteration 6 milestones F–K onto v6 (data packs, IMAP + SLA, contract intake, location, WER)

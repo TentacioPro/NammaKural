@@ -1,6 +1,6 @@
 # Session handoff: v6 on LiveKit Agents, our own voice studio (29 Nov 2026)
 
-Side session started from the product-direction session. It built v6 as a **new public repo**: https://github.com/TentacioPro/nammakural-studio (local `D:\nammakural-studio`). The state of that repo is in its `README.md` and `docs/STATE.md`. This file records what was decided, built, found and left open, for anyone resuming from this repo.
+Side session started from the product-direction session. It built v6 as a **new public repo**: https://github.com/TentacioPro/nammakural-studio (local `D:/nammakural-studio`). The state of that repo is in its `README.md` and `docs/STATE.md`. This file records what was decided, built, found and left open, for anyone resuming from this repo.
 
 ## 1. Decisions
 - **Runtime: LiveKit Agents 1.9.0 over Pipecat (owner's choice).**
